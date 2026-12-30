@@ -1,34 +1,19 @@
-import { useState, useEffect } from 'react'
+import { useSyncExternalStore } from 'react'
+import GameScreen from './components/GameScreen.jsx'
+import HomeScreen from './components/HomeScreen.jsx'
 import './App.css'
 
-const API_URL = 'http://localhost:8000'
+// The open game is kept in the address (#/games/<id>), so refreshing the page reopens it.
+function subscribeToHash(onChange) {
+  window.addEventListener('hashchange', onChange)
+  return () => window.removeEventListener('hashchange', onChange)
+}
 
 function App() {
-  const [message, setMessage] = useState('')
-  const [loading, setLoading] = useState(true)
+  const hash = useSyncExternalStore(subscribeToHash, () => window.location.hash)
+  const gameId = hash.match(/^#\/games\/([\w-]+)$/)?.[1]
 
-  useEffect(() => {
-    fetch(`${API_URL}/`)
-      .then((response) => response.json())
-      .then((data) => {
-        setMessage(data.message)
-        setLoading(false)
-      })
-      .catch((error) => {
-        console.error('Error fetching from API:', error)
-        setMessage('Failed to connect to API')
-        setLoading(false)
-      })
-  }, [])
-
-  return (
-    <>
-      <h1>Wordle</h1>
-      <div className="card">
-        <p>API Response: {loading ? 'Loading...' : message}</p>
-      </div>
-    </>
-  )
+  return gameId ? <GameScreen key={gameId} gameId={gameId} /> : <HomeScreen />
 }
 
 export default App

@@ -38,3 +38,5 @@ export const getGame = (id) => request(`/games/${encodeURIComponent(id)}`)
 export const createGame = (wordLength) => post('/games', { word_length: wordLength })
 export const submitGuess = (id, word) =>
   post(`/games/${encodeURIComponent(id)}/guesses`, { word })
+export const deleteGame = (id) =>
+  request(`/games/${encodeURIComponent(id)}`, { method: 'DELETE' })

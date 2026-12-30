@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { createGame, listGames } from '../api.js'
+import { createGame, deleteGame, listGames } from '../api.js'
 import GameTile from './GameTile.jsx'
+import NewGameButton from './NewGameButton.jsx'
 
-const WORD_LENGTHS = [5, 6, 7, 8]
+const WORD_LENGTHS = [5, 6, 7, 8, 'random']
 const COMPLETED_PER_PAGE = 12
 
 function HomeScreen() {
@@ -33,6 +34,16 @@ function HomeScreen() {
     }
   }
 
+  async function removeGame(id) {
+    setError('')
+    try {
+      await deleteGame(id)
+      setGames((current) => current.filter((game) => game.id !== id))
+    } catch (err) {
+      setError(`Couldn't delete the game: ${err.message}`)
+    }
+  }
+
   // The API already sorts the games, so filtering keeps the right order.
   const inProgress = games?.filter((game) => game.status === 'in_progress') ?? []
   const completed = games?.filter((game) => game.status !== 'in_progress') ?? []
@@ -44,24 +55,13 @@ function HomeScreen() {
         <p className="home-subtitle">You get one more guess than the word has letters.</p>
         <div className="new-game">
           {WORD_LENGTHS.map((length) => (
-            <button
+            <NewGameButton
               key={length}
-              type="button"
-              className="button"
+              wordLength={length}
               disabled={creating}
-              onClick={() => startGame(length)}
-            >
-              {length} letters
-            </button>
+              onStart={startGame}
+            />
           ))}
-          <button
-            type="button"
-            className="button button-primary"
-            disabled={creating}
-            onClick={() => startGame('random')}
-          >
-            Random
-          </button>
         </div>
         <p className={error ? 'message' : 'message loading'} role="status">
           {error || (!games && 'Loading your games…')}
@@ -73,7 +73,7 @@ function HomeScreen() {
           <h2>In progress</h2>
           <div className="game-grid">
             {inProgress.map((game) => (
-              <GameTile key={game.id} game={game} />
+              <GameTile key={game.id} game={game} onDelete={removeGame} />
             ))}
           </div>
         </section>
@@ -84,7 +84,7 @@ function HomeScreen() {
           <h2>Completed</h2>
           <div className="game-grid">
             {completed.slice(0, completedShown).map((game) => (
-              <GameTile key={game.id} game={game} />
+              <GameTile key={game.id} game={game} onDelete={removeGame} />
             ))}
           </div>
           {completed.length > completedShown && (

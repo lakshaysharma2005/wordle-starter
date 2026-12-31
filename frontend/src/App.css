@@ -10,7 +10,7 @@
   min-width: 0;
   border-radius: 14px;
   background: var(--panel);
-  box-shadow: 0 4px 20px rgb(0 0 0 / 35%);
+  box-shadow: var(--panel-shadow);
 }
 
 .button {
@@ -36,12 +36,12 @@
 }
 
 .button-primary {
-  background: var(--paper);
-  color: var(--panel);
+  background: var(--primary);
+  color: var(--primary-text);
 }
 
 .button-primary:hover {
-  background: #e3e1d4;
+  background: var(--primary-hover);
 }
 
 .message {
@@ -58,7 +58,88 @@
 /* Home */
 
 .home {
+  position: relative;
   padding: 52px clamp(16px, 4vw, 40px) 48px;
+}
+
+/* Leaves room for the name and the theme switch above the title. */
+@media (max-width: 600px) {
+  .home {
+    padding-top: 76px;
+  }
+}
+
+.wordmark {
+  position: absolute;
+  top: 16px;
+  left: clamp(16px, 4vw, 40px);
+  font-family: var(--serif);
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 42px;
+  letter-spacing: -0.02em;
+}
+
+.theme-switch {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.theme-switch-slot {
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+}
+
+.theme-switch-tile {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--green);
+  color: var(--on-color);
+  transition:
+    transform 0.25s ease,
+    background-color 0.25s ease;
+}
+
+.theme-switch-tile svg {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  width: 16px;
+  height: 16px;
+  transition: opacity 0.25s ease;
+}
+
+.theme-switch-sun,
+.theme-switch[aria-checked='true'] .theme-switch-moon {
+  opacity: 0;
+}
+
+.theme-switch[aria-checked='true'] .theme-switch-sun {
+  opacity: 1;
+}
+
+.theme-switch[aria-checked='true'] .theme-switch-tile {
+  background: var(--yellow);
+  transform: translateX(36px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-switch-tile,
+  .theme-switch-tile svg {
+    transition: none;
+  }
 }
 
 .home-header {
@@ -98,17 +179,18 @@
   top: calc(100% + 10px);
   left: 50%;
   padding: 14px;
-  border: 1px solid #4a4946;
+  border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--card);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+  box-shadow: var(--popup-shadow);
   opacity: 0;
   pointer-events: none;
   transform: translateX(-50%);
   transition: opacity 0.12s;
 }
 
-.button:focus-visible + .grid-preview {
+.button:focus-visible + .grid-preview,
+.grid-preview.starting {
   opacity: 1;
 }
 
@@ -127,21 +209,19 @@
 
 .grid-preview-cells span {
   height: 16px;
-  border: 1px solid #6b695f;
+  border: 1px solid var(--preview-border);
   border-radius: 4px;
-  background: #262625;
+  background: var(--tile-empty);
 }
 
-.grid-preview-unknown {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 92px;
-  height: 111px;
-  font-family: var(--serif);
-  font-size: 72px;
-  font-weight: 500;
-  line-height: 1;
+.grid-preview-cells .green {
+  border-color: var(--green);
+  background: var(--green);
+}
+
+.grid-preview-cells .yellow {
+  border-color: var(--yellow);
+  background: var(--yellow);
 }
 
 .home-header .message {
@@ -224,6 +304,13 @@
   .delete-button {
     opacity: 1;
   }
+
+  /* Makes the 28px circle 44px to a finger. */
+  .delete-button::before {
+    position: absolute;
+    inset: -8px;
+    content: '';
+  }
 }
 
 .game-tile-title,
@@ -259,7 +346,7 @@
   flex: 1;
   height: 6px;
   border-radius: 3px;
-  background: #4a4946;
+  background: var(--line);
 }
 
 .progress-step.used {
@@ -271,16 +358,61 @@
   margin: 20px auto 0;
 }
 
+.color-guide {
+  --tile: 44px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.color-guide ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.color-guide li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.color-guide .tile {
+  flex: none;
+}
+
 /* Game */
 
 .game {
+  /* Extra room above and below the message between the board and the keyboard. */
+  --message-space: 12px;
+
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 24px 12px;
+  /* A board sliding in must not make the page scroll sideways. */
+  overflow-x: clip;
   text-align: center;
+}
+
+/* Here the board is already as small as it gets, so extra room would push the keyboard down. */
+@media (max-height: 759px) {
+  .game {
+    --message-space: 0px;
+  }
+}
+
+.guess-message {
+  margin: var(--message-space) 0;
 }
 
 .leave-button {
@@ -306,6 +438,65 @@
   line-height: 22px;
 }
 
+/* At the edges of the screen, halfway down. */
+.switch-arrow {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  width: 48px;
+  padding: 0;
+  transform: translateY(-50%);
+}
+
+.switch-arrow-left {
+  left: 16px;
+}
+
+.switch-arrow-right {
+  right: 16px;
+}
+
+/* Too narrow for arrows beside the keyboard, so they go beside the heading, below Home. */
+@media (max-width: 680px) {
+  .game-heading {
+    position: relative;
+    width: min(100%, 320px);
+  }
+
+  .switch-arrow {
+    top: auto;
+    bottom: 6px;
+    width: 44px;
+    min-height: 44px;
+    transform: none;
+  }
+
+  .switch-arrow-left {
+    left: 0;
+  }
+
+  .switch-arrow-right {
+    right: 0;
+  }
+}
+
+.load-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.masked-line {
+  display: block;
+  overflow: hidden;
+}
+
+.masked-line > span {
+  display: block;
+}
+
 .result-title {
   font-family: var(--serif);
   font-size: 76px;
@@ -322,7 +513,7 @@
 }
 
 .answer {
-  color: var(--paper);
+  color: var(--text);
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -332,11 +523,57 @@
   margin-top: 28px;
 }
 
+/* Read out by screen readers, but not shown. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The answer of a lost game, in tiles larger than the board's. */
+.answer-row {
+  --gap: 8px;
+  --tile: min(68px, calc((100vw - 40px - (var(--letters) - 1) * var(--gap)) / var(--letters)));
+
+  display: flex;
+  gap: var(--gap);
+  margin: 20px 0 24px;
+}
+
+.answer-flip {
+  display: grid;
+  transform-style: preserve-3d;
+}
+
+.answer-flip .tile {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+}
+
+.answer-back,
+.settled .answer-flip {
+  transform: rotateX(180deg);
+}
+
+.answer-row.animated .tile {
+  transition:
+    background-color 0.3s,
+    color 0.3s;
+}
+
+.answer-row.animated .answer-flip {
+  transition: transform 0.5s ease-in-out;
+  transition-delay: calc(0.15s + var(--column) * 0.1s);
+}
+
 /* Tiles are 60px, and shrink so that long words fit the window along with the keyboard. */
 .board {
   --gap: 6px;
   --fit-width: calc((100vw - 40px - (var(--letters) - 1) * var(--gap)) / var(--letters));
-  --fit-height: calc((100vh - 354px - (var(--rows) - 1) * var(--gap)) / var(--rows));
+  --fit-height: calc((100vh - 354px - 2 * var(--message-space) - (var(--rows) - 1) * var(--gap)) / var(--rows));
   --tile: min(60px, var(--fit-width), max(36px, var(--fit-height)));
 
   display: flex;
@@ -355,21 +592,78 @@
   justify-content: center;
   width: var(--tile);
   height: var(--tile);
-  border: 2px solid var(--gray);
+  border: 2px solid var(--tile-border);
   border-radius: 10px;
-  background: #262625;
+  background: var(--tile-empty);
   font-size: calc(var(--tile) * 0.467);
   font-weight: 700;
   line-height: 1;
   text-transform: uppercase;
 }
 
-.tile.typed {
-  border-color: #8b897e;
+/* Shrunk to the preview's size, a tile's own border would be too thin and dark to see. */
+@media (prefers-reduced-motion: no-preference) {
+  .from-preview .tile {
+    animation: preview-border 0.65s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: calc(var(--row) * 0.05s);
+  }
 }
 
-.game-message {
-  text-align: center;
+@keyframes preview-border {
+  from {
+    border-width: 4px;
+    border-color: var(--preview-border);
+  }
+}
+
+.tile.typed {
+  border-color: var(--tile-typed);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A scored row colors from left to right in 0.5s, whatever its length. Matches WAVE in GameScreen. */
+  .board .tile.green,
+  .board .tile.yellow,
+  .board .tile.gray {
+    transition:
+      background-color 0.2s,
+      border-color 0.2s,
+      color 0.2s;
+    transition-delay: calc(var(--column) * 0.3s / (var(--letters) - 1));
+  }
+
+  .board-row.rejected {
+    animation: shake 0.3s ease-in-out;
+  }
+
+  .board-row.won .tile {
+    animation: hop 0.35s ease-in-out;
+    animation-delay: calc(var(--column) * 0.25s / (var(--letters) - 1));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-row.rejected .tile {
+    border-color: var(--coral);
+  }
+}
+
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+@keyframes hop {
+  45% {
+    transform: translateY(-14px);
+  }
 }
 
 .keyboard {
@@ -398,8 +692,8 @@
   min-width: 0;
   height: 52px;
   border-radius: 8px;
-  background: var(--paper);
-  color: var(--panel);
+  background: var(--key);
+  color: var(--key-text);
   font-size: 16px;
   font-weight: 700;
   line-height: 1;
@@ -417,14 +711,14 @@
 .key.green {
   border-color: transparent;
   background: var(--green);
-  color: var(--panel);
+  color: var(--on-color);
 }
 
 .tile.yellow,
 .key.yellow {
   border-color: transparent;
   background: var(--yellow);
-  color: var(--panel);
+  color: var(--on-color);
 }
 
 .tile.gray,

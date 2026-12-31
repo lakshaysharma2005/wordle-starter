@@ -5,21 +5,64 @@
   --card-hover: #363635;
   --button: #343433;
   --button-hover: #40403e;
-  --paper: #d1cfc0;
+  --primary: #d1cfc0;
+  --primary-hover: #e3e1d4;
+  --primary-text: #1f1f1f;
+  --text: #d1cfc0;
   --muted: #a9a79b;
   --coral: #f76f53;
   --red: #d5363c;
   --red-hover: #bd2c32;
+  --line: #4a4946;
+  --tile-empty: #262625;
+  --tile-border: #3f3e3a;
+  --tile-typed: #8b897e;
+  --preview-border: #6b695f;
+  --key: #d1cfc0;
+  --key-text: #1f1f1f;
   --green: #6ba678;
   --yellow: #e8b84a;
+  --on-color: #1f1f1f;
   --gray: #3f3e3a;
   --gray-text: #bdbbae;
+  --panel-shadow: 0 4px 20px rgb(0 0 0 / 35%);
+  --popup-shadow: 0 8px 24px rgb(0 0 0 / 45%);
   --serif: 'EB Garamond', Georgia, serif;
 
   color-scheme: dark;
-  color: var(--paper);
+  color: var(--text);
   background-color: var(--frame);
   font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+}
+
+/* Set by the theme switch, and by index.html when the page loads. Green and yellow stay the same. */
+:root[data-theme='light'] {
+  --frame: #d8cdbd;
+  --panel: #f7f4ec;
+  --card: #ebe6d9;
+  --card-hover: #e3ddce;
+  --button: #e0d9c9;
+  --button-hover: #d6cebc;
+  --primary: #2b2421;
+  --primary-hover: #453b36;
+  --primary-text: #f7f4ec;
+  --text: #2b2421;
+  --muted: #645d52;
+  --coral: #b23c22;
+  --line: #b9b1a0;
+  --tile-empty: #fbf9f3;
+  --tile-border: #b9b1a0;
+  --tile-typed: #7a7263;
+  --preview-border: #9a9180;
+  --key: #ddd6c5;
+  --key-text: #2b2421;
+  --on-color: #2b2421;
+  --gray: #736d62;
+  --gray-text: #ffffff;
+  --panel-shadow: 0 4px 20px rgb(74 52 38 / 16%);
+  --popup-shadow: 0 8px 24px rgb(74 52 38 / 22%);
+
+  color-scheme: light;
 }
 
 *,
@@ -53,6 +96,6 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--paper);
+  outline: 2px solid var(--text);
   outline-offset: 2px;
 }

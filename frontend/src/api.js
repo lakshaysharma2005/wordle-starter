@@ -1,6 +1,6 @@
 const API_URL = 'http://localhost:8000'
 
-export class ApiError extends Error {
+class ApiError extends Error {
   constructor(message, status) {
     super(message)
     this.status = status

@@ -38,8 +38,12 @@ function GameTile({ game, onDelete }) {
           </>
         ) : (
           <>
-            <span className="game-tile-title game-tile-answer">{game.answer}</span>
-            <span className="game-tile-detail">Completed</span>
+            <span className={`game-tile-answer ${game.status}`} role="img" aria-label={game.answer}>
+              {[...game.answer].map((letter, i) => (
+                <span key={i}>{letter}</span>
+              ))}
+            </span>
+            <span className="game-tile-detail">{game.status === 'won' ? 'Won' : 'Lost'}</span>
           </>
         )}
       </a>

@@ -58,9 +58,16 @@ This repository includes boilerplate code to help you get started quickly.
 wordle-starter/
 ├── frontend/           # React application (Vite)
 ├── backend/            # FastAPI application
-│   ├── main.py
+│   ├── main.py         # Endpoints and guess rules
+│   ├── schemas.py      # API requests and responses
+│   ├── database.py     # Saved games (SQLite)
+│   ├── scoring.py      # Green, yellow and gray
+│   ├── game_words.py   # Loads the word lists
+│   ├── words/          # Allowed guesses and answers
+│   ├── tests/
 │   ├── requirements.txt
 │   └── Dockerfile
+├── docs/               # Design document and reviews
 ├── docker-compose.yml
 └── README.md
 ```
@@ -76,6 +83,12 @@ npm run dev
 ```
 
 The frontend will be available at `http://localhost:5173`.
+
+To run the tests:
+
+```bash
+npm test
+```
 
 **Key files to modify:**
 - `frontend/src/App.jsx` - Main application component, start building your UI here
@@ -105,6 +118,22 @@ docker compose down
 ```
 
 API documentation is automatically available at `http://localhost:8000/docs`.
+
+| Endpoint | What it does |
+|---|---|
+| `POST /games` | Create a game. `word_length` is 5, 6, 7, 8 or `"random"` |
+| `GET /games` | List all games, in-progress games first |
+| `GET /games/{id}` | Load a game |
+| `POST /games/{id}/guesses` | Submit a guess, sent as `word` |
+| `DELETE /games/{id}` | Delete a game and its guesses. With `?only_if_empty=true`, a game that has guesses is kept |
+
+Games are saved in `backend/wordle.db`. The answer is only returned once a game is over.
+
+To run the tests while the container is running:
+
+```bash
+docker compose exec backend python -m pytest
+```
 
 **Key files to modify:**
 - `backend/main.py` - Add your API endpoints here

@@ -1,42 +1,735 @@
 #root {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 8px;
+}
+
+.panel {
+  flex: 1;
+  min-width: 0;
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: var(--panel-shadow);
+}
+
+.wordmark,
+.home-title,
+.game-title,
+.result-title {
+  font-family: var(--serif);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 12px;
+  background: var(--button);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.button:hover {
+  background: var(--button-hover);
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.button-primary {
+  background: var(--primary);
+  color: var(--primary-text);
+}
+
+.button-primary:hover {
+  background: var(--primary-hover);
+}
+
+.message {
+  min-height: 28px;
+  color: var(--coral);
+  font-size: 15px;
+  line-height: 28px;
+}
+
+.message.loading {
+  color: var(--muted);
+}
+
+/* Home */
+
+.home {
+  position: relative;
+  padding: 52px clamp(16px, 4vw, 40px) 48px;
+}
+
+/* Leaves room for the name and the theme switch above the title. */
+@media (max-width: 600px) {
+  .home {
+    padding-top: 76px;
+  }
+}
+
+.wordmark {
+  position: absolute;
+  top: 16px;
+  left: clamp(16px, 4vw, 40px);
+  font-size: 28px;
+  line-height: 42px;
+}
+
+.theme-switch {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.theme-switch-slot {
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+}
+
+.theme-switch-tile {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--green);
+  color: var(--on-color);
+  transition:
+    transform 0.25s ease,
+    background-color 0.25s ease;
+}
+
+.theme-switch-tile svg {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  width: 16px;
+  height: 16px;
+  transition: opacity 0.25s ease;
+}
+
+.theme-switch-sun,
+.theme-switch[aria-checked='true'] .theme-switch-moon {
+  opacity: 0;
+}
+
+.theme-switch[aria-checked='true'] .theme-switch-sun {
+  opacity: 1;
+}
+
+.theme-switch[aria-checked='true'] .theme-switch-tile {
+  background: var(--yellow);
+  transform: translateX(36px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-switch-tile,
+  .theme-switch-tile svg {
+    transition: none;
+  }
+}
+
+.home-header {
   text-align: center;
 }
 
-.logo {
-  height: 6em;
-  padding: 1.5em;
-  will-change: filter;
-  transition: filter 300ms;
-}
-.logo:hover {
-  filter: drop-shadow(0 0 2em #646cffaa);
-}
-.logo.react:hover {
-  filter: drop-shadow(0 0 2em #61dafbaa);
+.home-title {
+  font-size: clamp(48px, 7vw, 84px);
+  line-height: 1.05;
 }
 
-@keyframes logo-spin {
+.home-subtitle {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 28px;
+}
+
+.new-game {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.new-game-option {
+  position: relative;
+}
+
+.grid-preview {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 10px);
+  left: 50%;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--popup-shadow);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity 0.12s;
+}
+
+.button:focus-visible + .grid-preview,
+.grid-preview.starting {
+  opacity: 1;
+}
+
+/* Only with a mouse: on touch screens a tap would leave the pop-up open. */
+@media (hover: hover) {
+  .button:hover + .grid-preview {
+    opacity: 1;
+  }
+}
+
+/* Matches PREVIEW_CELL and PREVIEW_GAP in Board.jsx. */
+.grid-preview-cells {
+  display: grid;
+  grid-template-columns: repeat(var(--letters), 16px);
+  gap: 3px;
+}
+
+.grid-preview-cells span {
+  height: 16px;
+  border: 1px solid var(--preview-border);
+  border-radius: 4px;
+  background: var(--tile-empty);
+}
+
+.grid-preview-cells .green {
+  border-color: var(--green);
+  background: var(--green);
+}
+
+.grid-preview-cells .yellow {
+  border-color: var(--yellow);
+  background: var(--yellow);
+}
+
+.home-header .message {
+  margin-top: 12px;
+}
+
+.game-section {
+  margin-top: 44px;
+}
+
+/* The message line above already takes up 40px of this gap. */
+.home-header + .game-section {
+  margin-top: 12px;
+}
+
+.game-section h2 {
+  margin-bottom: 14px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 28px;
+}
+
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.game-tile {
+  position: relative;
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.game-tile:hover {
+  background: var(--card-hover);
+}
+
+.game-tile-link {
+  display: block;
+  padding: 18px 20px;
+  border-radius: inherit;
+}
+
+/* A circle on the tile's rounded corner. It stays clear of the next tile, 12px away. */
+.delete-button {
+  position: absolute;
+  z-index: 1;
+  top: -8px;
+  right: -8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--red);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  opacity: 0;
+}
+
+.game-tile:hover .delete-button,
+.delete-button:focus-visible,
+.delete-button.confirming {
+  opacity: 1;
+}
+
+.delete-button:hover {
+  background: var(--red-hover);
+}
+
+.delete-button.confirming {
+  padding: 0 12px;
+}
+
+/* Touch screens can't hover, so the button always shows. */
+@media (hover: none) {
+  .delete-button {
+    opacity: 1;
+  }
+
+  /* Makes the 28px circle 44px to a finger. */
+  .delete-button::before {
+    position: absolute;
+    inset: -8px;
+    content: '';
+  }
+}
+
+.game-tile-title,
+.game-tile-detail {
+  display: block;
+}
+
+.game-tile-title {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 26px;
+}
+
+.game-tile-answer {
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.game-tile-detail {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.progress {
+  display: flex;
+  gap: 4px;
+  margin-top: 18px;
+}
+
+.progress-step {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.progress-step.used {
+  background: var(--coral);
+}
+
+.show-more {
+  display: flex;
+  margin: 20px auto 0;
+}
+
+.color-guide {
+  --tile: 44px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.color-guide ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.color-guide li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.color-guide .tile {
+  flex: none;
+}
+
+/* Game */
+
+.game {
+  /* Extra room above and below the message between the board and the keyboard. */
+  --message-space: 12px;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 12px;
+  /* A board sliding in must not make the page scroll sideways. */
+  overflow-x: clip;
+  text-align: center;
+}
+
+/* Here the board is already as small as it gets, so extra room would push the keyboard down. */
+@media (max-height: 759px) {
+  .game {
+    --message-space: 0px;
+  }
+}
+
+.guess-message {
+  margin: var(--message-space) 0;
+}
+
+.leave-button {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  min-height: 44px;
+  padding: 0 18px;
+}
+
+.game-title {
+  font-size: 44px;
+  line-height: 48px;
+}
+
+.game-detail {
+  margin: 4px 0 20px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* At the edges of the screen, halfway down. */
+.switch-arrow {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  width: 48px;
+  padding: 0;
+  transform: translateY(-50%);
+}
+
+.switch-arrow-left {
+  left: 16px;
+}
+
+.switch-arrow-right {
+  right: 16px;
+}
+
+/* Too narrow for arrows beside the keyboard, so they go beside the heading, below Home. */
+@media (max-width: 680px) {
+  .game-heading {
+    position: relative;
+    width: min(100%, 320px);
+  }
+
+  .switch-arrow {
+    top: auto;
+    bottom: 6px;
+    width: 44px;
+    min-height: 44px;
+    transform: none;
+  }
+
+  .switch-arrow-left {
+    left: 0;
+  }
+
+  .switch-arrow-right {
+    right: 0;
+  }
+}
+
+.load-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.masked-line {
+  display: block;
+  overflow: hidden;
+}
+
+.masked-line > span {
+  display: block;
+}
+
+.result-title {
+  font-size: 76px;
+  line-height: 80px;
+}
+
+.result-detail {
+  margin: 6px 0 28px;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 28px;
+}
+
+.answer {
+  color: var(--text);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.home-button {
+  min-width: 160px;
+  margin-top: 28px;
+}
+
+/* Read out by screen readers, but not shown. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The answer of a lost game, in tiles larger than the board's. */
+.answer-row {
+  --gap: 8px;
+  --tile: min(68px, calc((100vw - 40px - (var(--letters) - 1) * var(--gap)) / var(--letters)));
+
+  display: flex;
+  gap: var(--gap);
+  margin: 20px 0 24px;
+}
+
+.answer-flip {
+  display: grid;
+  transform-style: preserve-3d;
+}
+
+.answer-flip .tile {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+}
+
+.answer-back,
+.settled .answer-flip {
+  transform: rotateX(180deg);
+}
+
+.answer-row.animated .tile {
+  transition:
+    background-color 0.3s,
+    color 0.3s;
+}
+
+.answer-row.animated .answer-flip {
+  transition: transform 0.5s ease-in-out;
+  transition-delay: calc(0.15s + var(--column) * 0.1s);
+}
+
+/* Tiles are 60px, and shrink so that long words fit the window along with the keyboard. */
+.board {
+  --gap: 6px;
+  --fit-width: calc((100vw - 40px - (var(--letters) - 1) * var(--gap)) / var(--letters));
+  --fit-height: calc((100vh - 354px - 2 * var(--message-space) - (var(--rows) - 1) * var(--gap)) / var(--rows));
+  --tile: min(60px, var(--fit-width), max(36px, var(--fit-height)));
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.board-row {
+  display: flex;
+  gap: var(--gap);
+}
+
+.tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tile);
+  height: var(--tile);
+  border: 2px solid var(--tile-border);
+  border-radius: 10px;
+  background: var(--tile-empty);
+  font-size: calc(var(--tile) * 0.467);
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+/* Shrunk to the preview's size, a tile's own border would be too thin and dark to see.
+   The timing matches the grow animation in Board.jsx. */
+@media (prefers-reduced-motion: no-preference) {
+  .from-preview .tile {
+    animation: preview-border 0.65s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: calc(var(--row) * 0.05s);
+  }
+}
+
+@keyframes preview-border {
   from {
-    transform: rotate(0deg);
+    border-width: 4px;
+    border-color: var(--preview-border);
   }
-  to {
-    transform: rotate(360deg);
-  }
+}
+
+.tile.typed {
+  border-color: var(--tile-typed);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  a:nth-of-type(2) .logo {
-    animation: logo-spin infinite 20s linear;
+  /* A scored row colors from left to right in 0.5s, whatever its length. Matches WAVE in GameScreen. */
+  .board .tile.green,
+  .board .tile.yellow,
+  .board .tile.gray {
+    transition:
+      background-color 0.2s,
+      border-color 0.2s,
+      color 0.2s;
+    transition-delay: calc(var(--column) * 0.3s / (var(--letters) - 1));
+  }
+
+  .board-row.rejected {
+    animation: shake 0.3s ease-in-out;
+  }
+
+  .board-row.won .tile {
+    animation: hop 0.35s ease-in-out;
+    animation-delay: calc(var(--column) * 0.25s / (var(--letters) - 1));
   }
 }
 
-.card {
-  padding: 2em;
+@media (prefers-reduced-motion: reduce) {
+  .board-row.rejected .tile {
+    border-color: var(--coral);
+  }
 }
 
-.read-the-docs {
-  color: #888;
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+@keyframes hop {
+  45% {
+    transform: translateY(-14px);
+  }
+}
+
+.keyboard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 516px;
+}
+
+.keyboard-row {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* The middle row has nine keys, so it is inset by half a key on each side. */
+.keyboard-row:nth-child(2)::before,
+.keyboard-row:nth-child(2)::after {
+  flex: 0.5;
+  content: '';
+}
+
+.key {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  border-radius: 8px;
+  background: var(--key);
+  color: var(--key-text);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+  touch-action: manipulation;
+}
+
+.key-wide {
+  flex: 1.6;
+  font-size: 13px;
+  text-transform: none;
+}
+
+.tile.green,
+.key.green {
+  border-color: transparent;
+  background: var(--green);
+  color: var(--on-color);
+}
+
+.tile.yellow,
+.key.yellow {
+  border-color: transparent;
+  background: var(--yellow);
+  color: var(--on-color);
+}
+
+.tile.gray,
+.key.gray {
+  border-color: transparent;
+  background: var(--gray);
+  color: var(--gray-text);
+}
+
+@media (max-width: 480px) {
+  .keyboard,
+  .keyboard-row {
+    gap: 4px;
+  }
 }

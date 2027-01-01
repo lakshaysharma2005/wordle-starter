@@ -1,33 +1,58 @@
-import { useState, useEffect } from 'react'
+import { useCallback, useState, useSyncExternalStore } from 'react'
+import { MotionConfig } from 'motion/react'
+import GameScreen from './components/GameScreen.jsx'
+import HomeScreen from './components/HomeScreen.jsx'
 import './App.css'
 
-const API_URL = 'http://localhost:8000'
+// The open game is kept in the address (#/games/<id>), so refreshing the page reopens it.
+function subscribeToHash(onChange) {
+  window.addEventListener('hashchange', onChange)
+  return () => window.removeEventListener('hashchange', onChange)
+}
 
 function App() {
-  const [message, setMessage] = useState('')
-  const [loading, setLoading] = useState(true)
+  const hash = useSyncExternalStore(subscribeToHash, () => window.location.hash)
+  const gameId = hash.match(/^#\/games\/([\w-]+)$/)?.[1]
 
-  useEffect(() => {
-    fetch(`${API_URL}/`)
-      .then((response) => response.json())
-      .then((data) => {
-        setMessage(data.message)
-        setLoading(false)
-      })
-      .catch((error) => {
-        console.error('Error fetching from API:', error)
-        setMessage('Failed to connect to API')
-        setLoading(false)
-      })
-  }, [])
+  // How the open game was reached, when its data is already here. A new game has the
+  // `previewCenter` its board grows out of. A game reached with the arrows has the
+  // `direction` its board slides in from. Showing the home screen again clears it.
+  const [opened, setOpened] = useState(null)
+  const clearOpened = useCallback(() => setOpened(null), [])
+
+  // Letters typed but not submitted, by game ID.
+  const [drafts, setDrafts] = useState({})
+
+  function openNewGame(game, previewCenter) {
+    setOpened({ game, previewCenter })
+    window.location.assign(`#/games/${game.id}`)
+  }
+
+  function switchGame(next) {
+    setOpened(next)
+    // Replaces the address, so the browser's Back button still leads home.
+    window.location.replace(`#/games/${next.game.id}`)
+  }
 
   return (
-    <>
-      <h1>Wordle</h1>
-      <div className="card">
-        <p>API Response: {loading ? 'Loading...' : message}</p>
-      </div>
-    </>
+    <MotionConfig reducedMotion="user">
+      {gameId ? (
+        <GameScreen
+          key={gameId}
+          gameId={gameId}
+          opened={opened?.game.id === gameId ? opened : null}
+          typed={drafts[gameId] ?? ''}
+          onType={(typed) => setDrafts((current) => ({ ...current, [gameId]: typed }))}
+          onSwitch={switchGame}
+        />
+      ) : (
+        <HomeScreen
+          drafts={drafts}
+          onShow={clearOpened}
+          onGameCreated={openNewGame}
+        />
+      )}
+    </MotionConfig>
   )
 }
 

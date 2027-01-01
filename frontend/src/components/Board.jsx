@@ -2,9 +2,20 @@ import { useLayoutEffect } from 'react'
 import { useAnimate } from 'motion/react'
 import { EASE_OUT } from '../easing.js'
 
-// The size of the cells in the home screen's grid preview. Matches .grid-preview-cells.
-const PREVIEW_CELL = 16
-const PREVIEW_GAP = 3
+// The size of the cells in the home screen's grid preview, in pixels.
+export const PREVIEW_CELL = 16
+export const PREVIEW_GAP = 3
+
+// Seconds. Each row of a new board leaves the preview just after the one above it.
+const GROW = 0.65
+const ROW_DELAY = 0.05
+
+// The same timing for the tile borders, which App.css animates.
+const GROW_STYLE = {
+  '--grow': `${GROW}s`,
+  '--row-delay': `${ROW_DELAY}s`,
+  '--ease-out': `cubic-bezier(${EASE_OUT})`,
+}
 
 /**
  * With `previewCenter`, the board grows out of the grid preview that was centered there.
@@ -29,11 +40,10 @@ function Board({ game, typed = '', previewCenter, rejected, onShaken, justWon })
       const x = previewX - (parent.left + tile.offsetLeft + tile.offsetWidth / 2)
       const y = previewY - (parent.top + tile.offsetTop + tile.offsetHeight / 2)
 
-      // Each row leaves just after the one above it.
       animate(
         tile,
         { x: [x, 0], y: [y, 0], scale: [PREVIEW_CELL / tile.offsetWidth, 1] },
-        { duration: 0.65, delay: row * 0.05, ease: EASE_OUT },
+        { duration: GROW, delay: row * ROW_DELAY, ease: EASE_OUT },
       )
     })
   }, [previewCenter, letters, rows, scope, animate])
@@ -42,7 +52,7 @@ function Board({ game, typed = '', previewCenter, rejected, onShaken, justWon })
     <div
       ref={scope}
       className={previewCenter ? 'board from-preview' : 'board'}
-      style={{ '--letters': letters, '--rows': rows }}
+      style={{ '--letters': letters, '--rows': rows, ...GROW_STYLE }}
     >
       {Array.from({ length: rows }, (_, row) => {
         const guess = guesses[row]

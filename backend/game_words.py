@@ -3,9 +3,11 @@
 import random
 from collections.abc import Set
 from pathlib import Path
+from typing import Literal, get_args
 
 WORDS_DIR = Path(__file__).parent / "words"
-WORD_LENGTHS = (5, 6, 7, 8)
+WordLength = Literal[5, 6, 7, 8]
+WORD_LENGTHS: tuple[int, ...] = get_args(WordLength)
 
 
 def load_words(folder: Path) -> tuple[frozenset[str], dict[int, list[str]]]:

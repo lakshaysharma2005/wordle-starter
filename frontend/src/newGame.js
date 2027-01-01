@@ -1,3 +1,5 @@
+export const WORD_LENGTHS = [5, 6, 7, 8]
+
 /**
  * A game that only exists in the browser. The server picks its answer and saves it with its
  * first guess. The ID is chosen here, so that a guess whose reply is lost can still be found.

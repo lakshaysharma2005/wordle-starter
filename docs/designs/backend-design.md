@@ -302,10 +302,9 @@ Scoring takes a guess and an answer of equal length and returns one color per le
 3. Store the database at `backend/wordle.db`, located relative to the code and not to the
    folder the server is started from.
 4. Create missing tables in FastAPI's lifespan handler. Do not change existing ones.
-5. Give each request its own session through a FastAPI dependency. Tests override that
-   dependency with a session on a temporary database file, one per test, and create its
-   tables themselves. They use the test client without starting the app's lifespan, so
-   `wordle.db` is never opened. The shared setup is in `backend/tests/conftest.py`.
+5. Give each request its own session through a FastAPI dependency. Tests replace
+   `database.engine` with one for a temporary database file, one per test, and create its
+   tables themselves, so `wordle.db` is never opened. The shared setup is in `backend/tests/conftest.py`.
 
 The compose file already shares `backend/` with the container, so the database file remains
 when the container is replaced.

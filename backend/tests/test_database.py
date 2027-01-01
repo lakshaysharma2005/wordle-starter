@@ -12,21 +12,17 @@ def test_missing_tables_are_created(tmp_path):
     assert set(inspect(engine).get_table_names()) == {"games", "guesses"}
 
 
-def test_creating_tables_again_keeps_existing_data(engine, session):
-    game = Game(answer="crane", word_length=5)
-    session.add(game)
-    session.commit()
+def test_creating_tables_again_keeps_existing_data(engine, make_game):
+    game_id = make_game("crane")
 
     create_tables(engine)
 
     with Session(engine) as other_session:
-        assert other_session.get(Game, game.id).answer == "crane"
+        assert other_session.get(Game, game_id).answer == "crane"
 
 
-def test_the_same_turn_cannot_be_saved_twice(engine, session):
-    game = Game(answer="crane", word_length=5)
-    session.add(game)
-    session.commit()
+def test_the_same_turn_cannot_be_saved_twice(engine, session, make_game):
+    game = session.get(Game, make_game("crane"))
 
     with Session(engine) as other_session:
         # Both sessions load the game before either saves a guess.

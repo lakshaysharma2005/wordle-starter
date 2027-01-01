@@ -31,7 +31,7 @@ guesses.
 
 ## 1.2 Goals
 
-- Create a game with 5, 6, 7 or 8 letters, or a random one of those lengths.
+- Create a game with 5, 6, 7 or 8 letters.
 - Accept guesses, check that they are real words, and return a color for each letter.
 - Load a saved game, and list all saved games.
 - Keep games after a server restart.
@@ -51,7 +51,7 @@ guesses.
 
 | Rule | Status |
 |---|---|
-| Lengths are 5 to 8, or random. The server makes the random choice. | Approved |
+| Lengths are 5 to 8. For a random length, the browser makes the choice. | Approved |
 | A game allows word length + 1 guesses. | Approved |
 | Any number of games can be open at once, including several of the same length. | Approved |
 | A player can leave a game and return to it. Leaving does not change the game. | Approved |
@@ -135,7 +135,7 @@ The four actions are Approved, along with their paths, status codes and message 
 
 | Action | Request | Success |
 |---|---|---|
-| Create a game | `POST /games` with `word_length`: 5, 6, 7, 8 or `"random"` | 201, the game |
+| Create a game | `POST /games` with `word_length`: 5, 6, 7 or 8 | 201, the game |
 | List games | `GET /games` | 200, a list of games |
 | Load a game | `GET /games/{id}` | 200, the game |
 | Submit a guess | `POST /games/{id}/guesses` with `word` | 200, the updated game |
@@ -147,15 +147,14 @@ counts as an earlier game, so its answer can be picked again.
 **Added after approval:** `POST /games` also accepts `first_guess` and `id`. With `first_guess`,
 the game and the guess are saved together, and a guess that isn't allowed saves nothing. The
 frontend always sends it, so a game is only saved once it has a guess. `id` is a UUID chosen by
-the caller, so that it can find the game if the reply is lost. An `id` that is already used
-returns 409.
+the caller, so that it can find the game if the reply is lost.
 
 **The game object.** These four actions use the same shape:
 
 | Field | Content |
 |---|---|
 | `id` | Game ID |
-| `word_length` | 5 to 8. For a random game, the length that was chosen. |
+| `word_length` | 5 to 8 |
 | `max_guesses` | Word length + 1. Calculated, not stored. |
 | `status` | `in_progress`, `won` or `lost` |
 | `created_at` | ISO 8601, in UTC, ending in `Z` |
@@ -326,7 +325,7 @@ database.
 
 **Tests:**
 
-- Creating a game works for 5, 6, 7, 8 and random. 4, 9, `"5"` as text and any other text
+- Creating a game works for 5, 6, 7 and 8. 4, 9, `"5"` as text and any other text
   are rejected.
 - Each game has word length + 1 guesses.
 - Each validation failure returns its code and message, and does not use a turn.

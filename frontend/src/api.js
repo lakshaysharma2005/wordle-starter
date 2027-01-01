@@ -51,5 +51,3 @@ export const createGame = (id, wordLength, firstGuess) =>
   post('/games', { id, word_length: wordLength, first_guess: firstGuess })
 export const submitGuess = (id, word) => post(`${gamePath(id)}/guesses`, { word })
 export const deleteGame = (id) => remove(gamePath(id))
-/** Fails with a 409 if the game has guesses. */
-export const deleteEmptyGame = (id) => remove(`${gamePath(id)}?only_if_empty=true`)

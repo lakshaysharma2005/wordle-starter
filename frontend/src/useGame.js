@@ -29,21 +29,6 @@ export function useGame(gameId, initial, onScored) {
   const alreadyLoaded = Boolean(initial.game)
 
   useEffect(() => {
-    if (alreadyLoaded) return
-    let ignore = false
-    getGame(gameId)
-      .then((loaded) => !ignore && setGame((current) => newest(current, loaded)))
-      .catch((err) => {
-        if (ignore) return
-        setMessage(err.message)
-        setNotFound(err.status === 404)
-      })
-    return () => {
-      ignore = true
-    }
-  }, [gameId, alreadyLoaded, attempt])
-
-  useEffect(() => {
     let ignore = false
     listGames()
       .then((games) => {
@@ -53,15 +38,19 @@ export function useGame(gameId, initial, onScored) {
           ...current.filter(({ id, unsaved }) => unsaved && !games.some((game) => game.id === id)),
           ...games.filter(isInProgress),
         ])
-        // A game reached with the arrows may have been played in another tab since.
         const latest = games.find(({ id }) => id === gameId)
-        if (latest) setGame((current) => newest(current, latest))
+        if (latest) {
+          setGame((current) => newest(current, latest))
+        } else if (!alreadyLoaded) {
+          setNotFound(true)
+          setMessage('Game not found')
+        }
       })
       .catch((err) => !ignore && setMessage(err.message))
     return () => {
       ignore = true
     }
-  }, [gameId, attempt])
+  }, [gameId, alreadyLoaded, attempt])
 
   function retry() {
     setMessage('')

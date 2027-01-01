@@ -31,14 +31,13 @@ function makeGame(id, words = []) {
 const reply = (status, body) =>
   new Response(status === 204 ? null : JSON.stringify(body), { status })
 
-function respond(path, method, body, onlyIfEmpty) {
+function respond(path, method, body) {
   if (path === '/games') return reply(200, games)
 
   const id = path.split('/')[2]
   const game = games.find((other) => other.id === id)
   if (!game) return reply(404, { detail: 'Game not found' })
   if (method === 'DELETE') {
-    if (onlyIfEmpty && game.guesses.length > 0) return reply(409, { detail: 'Game has guesses' })
     deletedIds.push(id)
     games = games.filter((other) => other !== game)
     return reply(204)
@@ -59,9 +58,8 @@ beforeEach(() => {
   intercept = null
 
   vi.stubGlobal('fetch', async (url, { method = 'GET', body } = {}) => {
-    const { pathname, searchParams } = new URL(url)
-    const onlyIfEmpty = searchParams.get('only_if_empty') === 'true'
-    const send = () => respond(pathname, method, body && JSON.parse(body), onlyIfEmpty)
+    const { pathname } = new URL(url)
+    const send = () => respond(pathname, method, body && JSON.parse(body))
     return intercept ? intercept({ path: pathname, method, send }) : send()
   })
   // jsdom has no layout, but a new game's board measures where it is.
@@ -193,29 +191,6 @@ test('guessing in a game deleted elsewhere closes the board', async () => {
   expect(screen.queryByText('Try again')).toBeNull()
 })
 
-test.each([
-  ['slate', '1 of 6 guesses used'],
-  ['crane', 'you won'],
-])('a slow first load does not undo the guess "%s"', async (word, shown) => {
-  games = [makeGame('a')]
-  const slow = Promise.withResolvers()
-  intercept = async ({ path, method, send }) => {
-    const response = send()
-    // The list replies first, so the board can be played before the game itself has loaded.
-    if (path === '/games/a' && method === 'GET') await slow.promise
-    return response
-  }
-  openApp('#/games/a')
-  await findUsed(0)
-  await userEvent.keyboard(`${word}{Enter}`)
-  await screen.findByText(shown)
-
-  await act(async () => slow.resolve())
-  await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
-
-  screen.getByText(shown)
-})
-
 // Switching games
 
 test('switching with the arrows shows guesses made in another tab', async () => {
@@ -245,7 +220,7 @@ test('home deletes every empty game, but not started or typed ones', async () =>
   await findUsed(1)
 })
 
-test('a failed clean-up keeps that tile and says why', async () => {
+test('a failed clean-up says why', async () => {
   games = [makeGame('a'), makeGame('b')]
   intercept = async ({ path, method, send }) => {
     if (method === 'DELETE' && path === '/games/a') throw new TypeError('Failed to fetch')
@@ -254,25 +229,8 @@ test('a failed clean-up keeps that tile and says why', async () => {
 
   openApp('#/')
 
-  await screen.findByText(/Couldn't delete an empty game/)
-  await findUsed(0)
+  await screen.findByText(/reach the server/)
   expect(deletedIds).toEqual(['b'])
-})
-
-test('a game started in another tab after the list loaded is kept', async () => {
-  games = [makeGame('a'), makeGame('b')]
-  intercept = async ({ path, method, send }) => {
-    // The other tab's guess is saved just before this clean-up request arrives.
-    if (method === 'DELETE' && path === '/games/a') addGuess(games[0], 'slate')
-    return send()
-  }
-
-  openApp('#/')
-
-  await waitFor(() => expect(deletedIds).toContain('b'))
-  await screen.findByText('5 letters', { selector: '.game-tile-title' })
-  expect(deletedIds).toEqual(['b'])
-  expect(screen.queryByText(/Couldn't delete/)).toBeNull()
 })
 
 test('a started game can still be deleted from its tile', async () => {

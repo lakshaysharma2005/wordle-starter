@@ -8,7 +8,7 @@ from pathlib import Path
 from sqlalchemy import Engine, event
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import StaleDataError
-from sqlmodel import Field, Relationship, Session, SQLModel, col, create_engine, delete, select
+from sqlmodel import Field, Relationship, Session, SQLModel, col, create_engine, delete
 
 DATABASE_PATH = Path(__file__).parent / "wordle.db"
 
@@ -90,14 +90,3 @@ def delete_game(session: Session, game_id: str) -> None:
     session.exec(delete(Guess).where(col(Guess.game_id) == game_id))
     session.exec(delete(Game).where(col(Game.id) == game_id))
     session.commit()
-
-
-def delete_game_if_empty(session: Session, game_id: str) -> bool:
-    """Delete a game unless it has guesses. Returns whether it was deleted.
-
-    One statement checks and deletes, so a guess can't be saved in between.
-    """
-    has_guesses = select(Guess).where(col(Guess.game_id) == game_id).exists()
-    result = session.exec(delete(Game).where(col(Game.id) == game_id, ~has_guesses))
-    session.commit()
-    return result.rowcount == 1

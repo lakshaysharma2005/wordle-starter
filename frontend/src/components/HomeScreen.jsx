@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { deleteEmptyGame, deleteGame, listGames } from '../api.js'
+import { deleteGame, listGames } from '../api.js'
 import { isInProgress } from '../isInProgress.js'
 import ColorGuide from './ColorGuide.jsx'
 import GameSection from './GameSection.jsx'
@@ -8,21 +8,6 @@ import ThemeSwitch from './ThemeSwitch.jsx'
 
 const WORD_LENGTHS = [5, 6, 7, 8, 'random']
 const COMPLETED_PER_PAGE = 12
-
-/** Deletes the games with no guesses or typed letters. Returns the games left and any error. */
-async function deleteEmpty(games, drafts) {
-  const empty = games.filter(({ id, guesses }) => guesses.length === 0 && !drafts[id])
-  const results = await Promise.allSettled(empty.map(({ id }) => deleteEmptyGame(id)))
-  const deleted = empty.filter((_, i) => results[i].status === 'fulfilled')
-  // A conflict means the game was started in another tab since the list loaded, so it is kept.
-  const failed = results.find(
-    ({ status, reason }) => status === 'rejected' && reason.status !== 409,
-  )
-  return {
-    games: games.filter((game) => !deleted.includes(game)),
-    error: failed && `Couldn't delete an empty game: ${failed.reason.message}`,
-  }
-}
 
 /** `drafts` holds the letters typed but not submitted, by game ID. Those games are kept. */
 function HomeScreen({ drafts, onShow, onStart }) {
@@ -38,10 +23,10 @@ function HomeScreen({ drafts, onShow, onStart }) {
       try {
         const loaded = await listGames()
         if (ignore) return
-        const result = await deleteEmpty(loaded, drafts)
-        if (ignore) return
-        setGames(result.games)
-        if (result.error) setError(result.error)
+        // Games with no guesses or typed letters are deleted.
+        const isEmpty = ({ id, guesses }) => guesses.length === 0 && !drafts[id]
+        setGames(loaded.filter((game) => !isEmpty(game)))
+        await Promise.all(loaded.filter(isEmpty).map(({ id }) => deleteGame(id)))
       } catch (err) {
         if (!ignore) setError(err.message)
       }

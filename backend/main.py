@@ -1,16 +1,14 @@
-import random
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
 import database
 from database import IN_PROGRESS, LOST, WON, Game, GuessCollisionError
-from game_words import WORD_LENGTHS, is_allowed_guess, pick_answer
+from game_words import is_allowed_guess, pick_answer
 from schemas import CreateGameRequest, GameResponse, GuessRequest, to_response
 
 
@@ -47,9 +45,6 @@ def health_check():
 @app.post("/games", status_code=201)
 def create_game(request: CreateGameRequest, session: SessionDep) -> GameResponse:
     length = request.word_length
-    if length == "random":
-        length = random.choice(WORD_LENGTHS)
-
     used = set(session.exec(select(Game.answer).where(Game.word_length == length)))
     game = Game(answer=pick_answer(length, used), word_length=length)
     if request.id:
@@ -57,10 +52,7 @@ def create_game(request: CreateGameRequest, session: SessionDep) -> GameResponse
     session.add(game)
     if request.first_guess is not None:
         return play_guess(game, request.first_guess, session)
-    try:
-        session.commit()
-    except IntegrityError:
-        raise HTTPException(409, "Game already exists") from None
+    session.commit()
     return to_response(game)
 
 
@@ -79,14 +71,9 @@ def get_game(game_id: str, session: SessionDep) -> GameResponse:
 
 
 @app.delete("/games/{game_id}", status_code=204)
-def delete_game(game_id: str, session: SessionDep, only_if_empty: bool = False) -> None:
-    """Delete a game. With `only_if_empty`, a game that has guesses is kept."""
+def delete_game(game_id: str, session: SessionDep) -> None:
     find_game(game_id, session)
-    if not only_if_empty:
-        database.delete_game(session, game_id)
-    elif not database.delete_game_if_empty(session, game_id):
-        find_game(game_id, session)  # Another request may have just deleted it.
-        raise HTTPException(409, "Game has guesses")
+    database.delete_game(session, game_id)
 
 
 @app.post("/games/{game_id}/guesses")

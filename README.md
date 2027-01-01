@@ -121,11 +121,11 @@ API documentation is automatically available at `http://localhost:8000/docs`.
 
 | Endpoint | What it does |
 |---|---|
-| `POST /games` | Create a game. `word_length` is 5, 6, 7, 8 or `"random"` |
+| `POST /games` | Create a game. `word_length` is 5, 6, 7 or 8 |
 | `GET /games` | List all games, in-progress games first |
 | `GET /games/{id}` | Load a game |
 | `POST /games/{id}/guesses` | Submit a guess, sent as `word` |
-| `DELETE /games/{id}` | Delete a game and its guesses. With `?only_if_empty=true`, a game that has guesses is kept |
+| `DELETE /games/{id}` | Delete a game and its guesses |
 
 Games are saved in `backend/wordle.db`. The answer is only returned once a game is over.
 

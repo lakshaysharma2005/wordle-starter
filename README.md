@@ -1,5 +1,25 @@
 # Wordle Full Stack Assessment
 
+## About This Solution
+
+Pick a word length from 5 to 8 and play. Games are saved, so you can leave one, play another and come back. To run it, follow [Getting Started](#getting-started). The original brief starts at [Background](#background).
+
+**Main decisions**
+
+- **The answer stays on the server until the game is over.** The server scores every guess, and every response that contains a game goes through one function that hides the answer.
+- **A game is saved with its first guess.** Opening a game and leaving without guessing doesn't fill the home screen with empty games.
+- **Rejected guesses don't use a turn.** That covers words that aren't in the list, have the wrong length or were already guessed.
+- **A lost reply doesn't lose a guess.** If a guess fails, the app reloads the game to see whether the guess was saved anyway.
+- **Answers don't repeat** among saved games until every answer of that length has been used. They come from a smaller list than the allowed guesses, with plurals left out.
+
+**Left out on purpose**
+
+- Accounts, caching and pagination. The app is for one player on their own computer.
+- Database migrations. There are two small tables, created when the server starts.
+- Announcing guess results to screen readers. This and the other known gaps are listed in [DESIGN.md](DESIGN.md#known-gaps).
+
+**More detail:** [backend design](docs/designs/backend-design.md), [visual design](DESIGN.md) and [word list sources](backend/words/README.md).
+
 ## Background
 
 Wordle is a simple game in which you have to guess a five-letter word. You get six guesses, learning a little more information with each guess, and eventually narrow your guesses down to find the answer.
@@ -67,7 +87,7 @@ wordle-starter/
 │   ├── tests/
 │   ├── requirements.txt
 │   └── Dockerfile
-├── docs/               # Design document and reviews
+├── docs/               # Backend design document
 ├── docker-compose.yml
 └── README.md
 ```
@@ -121,7 +141,7 @@ API documentation is automatically available at `http://localhost:8000/docs`.
 
 | Endpoint | What it does |
 |---|---|
-| `POST /games` | Create a game. `word_length` is 5, 6, 7 or 8 |
+| `POST /games` | Create a game. `word_length` is 5, 6, 7 or 8. Can also take a `first_guess`, and an `id` (a UUID) chosen by the caller |
 | `GET /games` | List all games, in-progress games first |
 | `GET /games/{id}` | Load a game |
 | `POST /games/{id}/guesses` | Submit a guess, sent as `word` |

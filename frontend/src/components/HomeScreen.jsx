@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { createGame, deleteEmptyGame, deleteGame, listGames } from '../api.js'
+import { useEffect, useState } from 'react'
+import { deleteEmptyGame, deleteGame, listGames } from '../api.js'
 import { isInProgress } from '../isInProgress.js'
 import ColorGuide from './ColorGuide.jsx'
 import GameSection from './GameSection.jsx'
@@ -25,17 +25,11 @@ async function deleteEmpty(games, drafts) {
 }
 
 /** `drafts` holds the letters typed but not submitted, by game ID. Those games are kept. */
-function HomeScreen({ drafts, onShow, onGameCreated }) {
+function HomeScreen({ drafts, onShow, onStart }) {
   const [games, setGames] = useState(null)
   const [error, setError] = useState('')
-  // The word length of the game being created, or null.
-  const [creating, setCreating] = useState(null)
   // Counts the times the player pressed Try again.
   const [attempt, setAttempt] = useState(0)
-  // Set while a game is being created, so that the clean-up can't delete it.
-  const creatingRef = useRef(false)
-  // False once the player has left this screen.
-  const shownRef = useRef(true)
   const [completedShown, setCompletedShown] = useState(COMPLETED_PER_PAGE)
 
   useEffect(() => {
@@ -44,7 +38,7 @@ function HomeScreen({ drafts, onShow, onGameCreated }) {
       try {
         const loaded = await listGames()
         if (ignore) return
-        const result = creatingRef.current ? { games: loaded } : await deleteEmpty(loaded, drafts)
+        const result = await deleteEmpty(loaded, drafts)
         if (ignore) return
         setGames(result.games)
         if (result.error) setError(result.error)
@@ -58,33 +52,11 @@ function HomeScreen({ drafts, onShow, onGameCreated }) {
     }
   }, [drafts, attempt])
 
-  useEffect(() => {
-    shownRef.current = true
-    return () => {
-      shownRef.current = false
-    }
-  }, [])
-
   useEffect(() => onShow(), [onShow])
 
   function retry() {
     setError('')
     setAttempt(attempt + 1)
-  }
-
-  async function startGame(wordLength, previewCenter) {
-    creatingRef.current = true
-    setCreating(wordLength)
-    setError('')
-    try {
-      const game = await createGame(wordLength)
-      // The player may have opened another game while waiting. The next clean-up deletes this one.
-      if (shownRef.current) onGameCreated(game, previewCenter)
-    } catch (err) {
-      creatingRef.current = false
-      setError(err.message)
-      setCreating(null)
-    }
   }
 
   async function removeGame(id) {
@@ -110,13 +82,7 @@ function HomeScreen({ drafts, onShow, onGameCreated }) {
         <p className="home-subtitle">You get one more guess than the word has letters.</p>
         <div className="new-game">
           {WORD_LENGTHS.map((length) => (
-            <NewGameButton
-              key={length}
-              wordLength={length}
-              disabled={creating !== null}
-              starting={creating === length}
-              onStart={startGame}
-            />
+            <NewGameButton key={length} wordLength={length} onStart={onStart} />
           ))}
         </div>
         <p className={error ? 'message' : 'message loading'} role="status">

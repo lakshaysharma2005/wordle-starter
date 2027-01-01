@@ -192,8 +192,7 @@
   transition: opacity 0.12s;
 }
 
-.button:focus-visible + .grid-preview,
-.grid-preview.starting {
+.button:focus-visible + .grid-preview {
   opacity: 1;
 }
 

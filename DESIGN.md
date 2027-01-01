@@ -58,7 +58,6 @@ Motion explains what just happened. Endings play once, and not when a finished g
 
 Left as they are on purpose:
 
-- Green and yellow differ only by color.
 - Guess results aren't announced to screen readers.
 - 7 and 8 letter games need scrolling on short phones.
 - Nothing shows while a guess is being checked.

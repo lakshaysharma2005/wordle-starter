@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel
 
@@ -11,6 +12,10 @@ from scoring import Color, score_guess
 
 class CreateGameRequest(BaseModel):
     word_length: Literal[5, 6, 7, 8, "random"]
+    # Lets the caller find the game if the reply is lost. Chosen by the server if left out.
+    id: UUID | None = None
+    # With a first guess, the game is only saved if the guess is allowed.
+    first_guess: str | None = None
 
 
 class GuessRequest(BaseModel):

@@ -5,8 +5,9 @@ from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 
-from sqlalchemy import Engine
+from sqlalchemy import Engine, event
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm.exc import StaleDataError
 from sqlmodel import Field, Relationship, Session, SQLModel, col, create_engine, delete, select
 
 DATABASE_PATH = Path(__file__).parent / "wordle.db"
@@ -45,12 +46,19 @@ class Guess(SQLModel, table=True):
 
 
 class GuessCollisionError(Exception):
-    """Another submission has already saved this turn."""
+    """Another request has already saved this turn or deleted the game."""
 
 
 def make_engine(path: Path) -> Engine:
     # FastAPI may use a request's session from more than one thread.
-    return create_engine(f"sqlite:///{path}", connect_args={"check_same_thread": False})
+    engine = create_engine(f"sqlite:///{path}", connect_args={"check_same_thread": False})
+
+    # SQLite ignores foreign keys unless each connection turns them on.
+    @event.listens_for(engine, "connect")
+    def turn_on_foreign_keys(connection, _record) -> None:
+        connection.execute("PRAGMA foreign_keys = ON")
+
+    return engine
 
 
 engine = make_engine(DATABASE_PATH)
@@ -72,7 +80,7 @@ def save_guess(session: Session, game: Game, guess_number: int, word: str, statu
     game.status = status
     try:
         session.commit()
-    except IntegrityError as error:
+    except (IntegrityError, StaleDataError) as error:
         session.rollback()
         raise GuessCollisionError from error
 

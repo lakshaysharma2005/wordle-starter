@@ -32,11 +32,6 @@ const reply = (status, body) =>
   new Response(status === 204 ? null : JSON.stringify(body), { status })
 
 function respond(path, method, body, onlyIfEmpty) {
-  if (path === '/games' && method === 'POST') {
-    const created = makeGame(`new-${games.length}`)
-    games.unshift(created)
-    return reply(201, created)
-  }
   if (path === '/games') return reply(200, games)
 
   const id = path.split('/')[2]
@@ -304,42 +299,6 @@ test('a game whose first guess is still being sent is kept', async () => {
 
   await findUsed(1)
   expect(deletedIds).toEqual([])
-})
-
-test('a game created while the list loads is kept', async () => {
-  const list = Promise.withResolvers()
-  const create = Promise.withResolvers()
-  intercept = async ({ path, method, send }) => {
-    if (path === '/games' && method === 'GET') await list.promise
-    const response = send()
-    if (method === 'POST') await create.promise
-    return response
-  }
-  openApp('#/')
-  await userEvent.click(screen.getByText('5 letters'))
-
-  // The list now includes the new game, but the app hasn't heard that it was created.
-  await act(async () => list.resolve())
-  await findUsed(0)
-  await act(async () => create.resolve())
-
-  await screen.findByText('Enter')
-  expect(deletedIds).toEqual([])
-})
-
-test("a slow new game doesn't pull the player out of another game", async () => {
-  games = [makeGame('a', ['slate'])]
-  openApp('#/')
-  await findUsed(1)
-  const release = hold(({ method }) => method === 'POST')
-  await userEvent.click(screen.getByText('6 letters'))
-
-  await goTo('#/games/a')
-  await release()
-
-  await waitFor(() => expect(games).toHaveLength(2))
-  await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
-  expect(window.location.hash).toBe('#/games/a')
 })
 
 test('deleting a tile whose game is already gone removes it', async () => {

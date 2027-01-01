@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
-import { getGame, listGames, submitGuess } from '../api.js'
 import { EASE_OUT } from '../easing.js'
 import { isInProgress } from '../isInProgress.js'
 import { getKeyColors } from '../keyColors.js'
+import { getGameHash } from '../newGame.js'
+import { useGame } from '../useGame.js'
 import { usePhysicalKeyboard } from '../usePhysicalKeyboard.js'
 import Board from './Board.jsx'
 import FinishedGame from './FinishedGame.jsx'
@@ -19,66 +20,38 @@ const SLIDE_DISTANCE = 120
 const WAVE = 500
 const PAUSE_BEFORE_RESULT = 400
 
-/** Guesses are only ever added, so the copy with more of them is the newer one. */
-function newest(current, latest) {
-  return current && current.guesses.length >= latest.guesses.length ? current : latest
-}
-
 /** `opened` is set for a new game or one reached with the arrows, so it is already loaded. */
 function GameScreen({ gameId, opened, typed, onType, onSwitch }) {
   // Kept from the first render: App changes it just before this screen goes away.
   const [{ previewCenter, direction, focusArrow, ...initial }] = useState(opened ?? {})
-  const [game, setGame] = useState(initial.game ?? null)
-  // The games in progress, in the home screen's order.
-  const [activeGames, setActiveGames] = useState(initial.activeGames ?? [])
-  const [message, setMessage] = useState('')
-  const [sending, setSending] = useState(false)
-  // Set after a guess that isn't allowed, until the next key.
-  const [rejected, setRejected] = useState(false)
   // The number of the guess whose row is changing color, or 0.
   const [revealing, setRevealing] = useState(0)
   // Not set when a finished game is reopened, so its ending plays only once.
   const [justFinished, setJustFinished] = useState(false)
-  const [notFound, setNotFound] = useState(false)
-  // Counts the times the player pressed Try again.
-  const [attempt, setAttempt] = useState(0)
   const reducedMotion = useReducedMotion()
 
-  const alreadyLoaded = Boolean(initial.game)
   const isNew = Boolean(previewCenter)
 
-  useEffect(() => {
-    if (alreadyLoaded) return
-    let ignore = false
-    getGame(gameId)
-      .then((loaded) => !ignore && setGame((current) => newest(current, loaded)))
-      .catch((err) => {
-        if (ignore) return
-        setMessage(err.message)
-        setNotFound(err.status === 404)
-      })
-    return () => {
-      ignore = true
-    }
-  }, [gameId, alreadyLoaded, attempt])
-
-  useEffect(() => {
-    let ignore = false
-    listGames()
-      .then((games) => {
-        if (ignore) return
-        setActiveGames(games.filter(isInProgress))
-        // A game reached with the arrows may have been played in another tab since.
-        const latest = games.find(({ id }) => id === gameId)
-        if (latest) setGame((current) => newest(current, latest))
-      })
-      .catch((err) => !ignore && setMessage(err.message))
-    return () => {
-      ignore = true
-    }
-  }, [gameId, attempt])
+  const {
+    game,
+    activeGames,
+    message,
+    sending,
+    rejected,
+    notFound,
+    retry,
+    clearMessage,
+    clearRejected,
+    submit,
+  } = useGame(gameId, initial, handleScored)
 
   const isOver = game !== null && !isInProgress(game)
+
+  // The first guess saves a new game, so its address becomes that of a saved one.
+  const justSaved = Boolean(initial.game?.unsaved && game && !game.unsaved)
+  useEffect(() => {
+    if (justSaved) window.location.replace(getGameHash({ id: gameId }))
+  }, [justSaved, gameId])
 
   // The keyboard's colors and the result wait for the row to finish.
   useEffect(() => {
@@ -101,56 +74,16 @@ function GameScreen({ gameId, opened, typed, onType, onSwitch }) {
     })
   }
 
-  function retry() {
-    setMessage('')
-    setAttempt(attempt + 1)
-  }
-
-  function showScored(updated) {
-    setGame(updated)
+  function handleScored(updated) {
     setJustFinished(!isInProgress(updated))
     if (!reducedMotion) setRevealing(updated.guesses.length)
     onType('')
   }
 
-  /** After a failed guess: the reply may have been lost, or the game changed in another tab. */
-  async function reload() {
-    const hasTyped = ({ guesses }) => guesses.some(({ word }) => word === typed)
-    try {
-      const latest = await getGame(gameId)
-      if (hasTyped(latest) && !hasTyped(game)) {
-        setMessage('')
-        setRejected(false)
-        showScored(latest)
-      } else {
-        setGame((current) => newest(current, latest))
-      }
-    } catch (err) {
-      if (err.status !== 404) return
-      setGame(null)
-      setNotFound(true)
-      setMessage(err.message)
-    }
-  }
-
-  async function submit() {
-    setSending(true)
-    try {
-      showScored(await submitGuess(gameId, typed))
-    } catch (err) {
-      setMessage(err.message)
-      setRejected(err.status === 422)
-      await reload()
-    } finally {
-      setSending(false)
-    }
-  }
-
   function handleKey(key) {
     if (!game || isOver || sending) return
-    setMessage('')
-    setRejected(false)
-    if (key === 'Enter') submit()
+    clearMessage()
+    if (key === 'Enter') submit(typed)
     else if (key === 'Backspace') onType(typed.slice(0, -1))
     else if (typed.length < game.word_length) onType(typed + key)
   }
@@ -191,7 +124,13 @@ function GameScreen({ gameId, opened, typed, onType, onSwitch }) {
         animate={{ x: 0, opacity: 1 }}
         transition={{ duration: 0.3, ease: EASE_OUT }}
       >
-        <Board game={game} typed={typed} previewCenter={previewCenter} rejected={rejected} />
+        <Board
+          game={game}
+          typed={typed}
+          previewCenter={previewCenter}
+          rejected={rejected}
+          onShaken={clearRejected}
+        />
       </MotionDiv>
       <p className="message guess-message" role="status">
         {message}

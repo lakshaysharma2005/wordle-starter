@@ -8,9 +8,10 @@ const PREVIEW_GAP = 3
 
 /**
  * With `previewCenter`, the board grows out of the grid preview that was centered there.
- * `rejected` shakes the row being typed, and `justWon` makes the last guess hop.
+ * `rejected` shakes the row being typed, then calls `onShaken`, so that it can shake again.
+ * `justWon` makes the last guess hop.
  */
-function Board({ game, typed = '', previewCenter, rejected, justWon }) {
+function Board({ game, typed = '', previewCenter, rejected, onShaken, justWon }) {
   const { guesses, word_length: letters, max_guesses: rows } = game
   const [scope, animate] = useAnimate()
 
@@ -52,7 +53,12 @@ function Board({ game, typed = '', previewCenter, rejected, justWon }) {
         if (justWon && row === guesses.length - 1) effect = ' won'
 
         return (
-          <div key={row} className={`board-row${effect}`} style={{ '--row': row }}>
+          <div
+            key={row}
+            className={`board-row${effect}`}
+            style={{ '--row': row }}
+            onAnimationEnd={(event) => event.animationName === 'shake' && onShaken()}
+          >
             {Array.from({ length: letters }, (_, i) => {
               const letter = word[i]
               const color = guess?.result[i]

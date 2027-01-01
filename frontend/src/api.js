@@ -46,7 +46,9 @@ const gamePath = (id) => `/games/${encodeURIComponent(id)}`
 
 export const listGames = () => request('/games')
 export const getGame = (id) => request(gamePath(id))
-export const createGame = (wordLength) => post('/games', { word_length: wordLength })
+/** Saves a new game together with its first guess. If the guess isn't allowed, nothing is saved. */
+export const createGame = (id, wordLength, firstGuess) =>
+  post('/games', { id, word_length: wordLength, first_guess: firstGuess })
 export const submitGuess = (id, word) => post(`${gamePath(id)}/guesses`, { word })
 export const deleteGame = (id) => remove(gamePath(id))
 /** Fails with a 409 if the game has guesses. */

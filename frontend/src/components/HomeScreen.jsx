@@ -1,26 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { createGame, deleteEmptyGame, deleteGame, listGames } from '../api.js'
+import { isInProgress } from '../isInProgress.js'
 import ColorGuide from './ColorGuide.jsx'
-import GameTile from './GameTile.jsx'
+import GameSection from './GameSection.jsx'
 import NewGameButton from './NewGameButton.jsx'
 import ThemeSwitch from './ThemeSwitch.jsx'
 
 const WORD_LENGTHS = [5, 6, 7, 8, 'random']
 const COMPLETED_PER_PAGE = 12
 
-/** Deletes a game. One that is already gone, such as from another tab, counts as deleted. */
-async function deleteIfThere(id, sendDelete = deleteGame) {
-  try {
-    await sendDelete(id)
-  } catch (err) {
-    if (err.status !== 404) throw err
-  }
-}
-
 /** Deletes the games with no guesses or typed letters. Returns the games left and any error. */
 async function deleteEmpty(games, drafts) {
   const empty = games.filter(({ id, guesses }) => guesses.length === 0 && !drafts[id])
-  const results = await Promise.allSettled(empty.map(({ id }) => deleteIfThere(id, deleteEmptyGame)))
+  const results = await Promise.allSettled(empty.map(({ id }) => deleteEmptyGame(id)))
   const deleted = empty.filter((_, i) => results[i].status === 'fulfilled')
   // A conflict means the game was started in another tab since the list loaded, so it is kept.
   const failed = results.find(
@@ -98,7 +90,7 @@ function HomeScreen({ drafts, onShow, onGameCreated }) {
   async function removeGame(id) {
     setError('')
     try {
-      await deleteIfThere(id)
+      await deleteGame(id)
       setGames((current) => current.filter((game) => game.id !== id))
     } catch (err) {
       setError(`Couldn't delete the game: ${err.message}`)
@@ -106,8 +98,8 @@ function HomeScreen({ drafts, onShow, onGameCreated }) {
   }
 
   // The API already sorts the games, so filtering keeps the right order.
-  const inProgress = games?.filter((game) => game.status === 'in_progress') ?? []
-  const completed = games?.filter((game) => game.status !== 'in_progress') ?? []
+  const inProgress = games?.filter(isInProgress) ?? []
+  const completed = games?.filter((game) => !isInProgress(game)) ?? []
 
   return (
     <main className="panel home">
@@ -142,24 +134,15 @@ function HomeScreen({ drafts, onShow, onGameCreated }) {
       {games?.length === 0 && <ColorGuide />}
 
       {inProgress.length > 0 && (
-        <section className="game-section">
-          <h2>In progress</h2>
-          <div className="game-grid">
-            {inProgress.map((game) => (
-              <GameTile key={game.id} game={game} onDelete={removeGame} />
-            ))}
-          </div>
-        </section>
+        <GameSection title="In progress" games={inProgress} onDelete={removeGame} />
       )}
 
       {completed.length > 0 && (
-        <section className="game-section">
-          <h2>Completed</h2>
-          <div className="game-grid">
-            {completed.slice(0, completedShown).map((game) => (
-              <GameTile key={game.id} game={game} onDelete={removeGame} />
-            ))}
-          </div>
+        <GameSection
+          title="Completed"
+          games={completed.slice(0, completedShown)}
+          onDelete={removeGame}
+        >
           {completed.length > completedShown && (
             <button
               type="button"
@@ -169,7 +152,7 @@ function HomeScreen({ drafts, onShow, onGameCreated }) {
               Show more
             </button>
           )}
-        </section>
+        </GameSection>
       )}
     </main>
   )

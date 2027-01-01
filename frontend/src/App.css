@@ -13,6 +13,15 @@
   box-shadow: var(--panel-shadow);
 }
 
+.wordmark,
+.home-title,
+.game-title,
+.result-title {
+  font-family: var(--serif);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
 .button {
   display: inline-flex;
   align-items: center;
@@ -73,11 +82,8 @@
   position: absolute;
   top: 16px;
   left: clamp(16px, 4vw, 40px);
-  font-family: var(--serif);
   font-size: 28px;
-  font-weight: 500;
   line-height: 42px;
-  letter-spacing: -0.02em;
 }
 
 .theme-switch {
@@ -147,11 +153,8 @@
 }
 
 .home-title {
-  font-family: var(--serif);
   font-size: clamp(48px, 7vw, 84px);
-  font-weight: 500;
   line-height: 1.05;
-  letter-spacing: -0.02em;
 }
 
 .home-subtitle {
@@ -201,6 +204,7 @@
   }
 }
 
+/* Matches PREVIEW_CELL and PREVIEW_GAP in Board.jsx. */
 .grid-preview-cells {
   display: grid;
   grid-template-columns: repeat(var(--letters), 16px);
@@ -424,11 +428,8 @@
 }
 
 .game-title {
-  font-family: var(--serif);
   font-size: 44px;
-  font-weight: 500;
   line-height: 48px;
-  letter-spacing: -0.02em;
 }
 
 .game-detail {
@@ -498,11 +499,8 @@
 }
 
 .result-title {
-  font-family: var(--serif);
   font-size: 76px;
-  font-weight: 500;
   line-height: 80px;
-  letter-spacing: -0.02em;
 }
 
 .result-detail {
@@ -601,7 +599,8 @@
   text-transform: uppercase;
 }
 
-/* Shrunk to the preview's size, a tile's own border would be too thin and dark to see. */
+/* Shrunk to the preview's size, a tile's own border would be too thin and dark to see.
+   The timing matches the grow animation in Board.jsx. */
 @media (prefers-reduced-motion: no-preference) {
   .from-preview .tile {
     animation: preview-border 0.65s cubic-bezier(0.22, 1, 0.36, 1) backwards;

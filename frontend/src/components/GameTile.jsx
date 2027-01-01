@@ -1,10 +1,11 @@
 import { useState } from 'react'
+import { isInProgress } from '../isInProgress.js'
 
 function GameTile({ game, onDelete }) {
   const [confirming, setConfirming] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
-  const inProgress = game.status === 'in_progress'
+  const inProgress = isInProgress(game)
   const used = game.guesses.length
   const name = inProgress ? `${game.word_length} letter game` : game.answer
 

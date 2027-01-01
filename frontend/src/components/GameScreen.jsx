@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { getGame, listGames, submitGuess } from '../api.js'
+import { EASE_OUT } from '../easing.js'
+import { isInProgress } from '../isInProgress.js'
 import { getKeyColors } from '../keyColors.js'
 import { usePhysicalKeyboard } from '../usePhysicalKeyboard.js'
 import Board from './Board.jsx'
 import FinishedGame from './FinishedGame.jsx'
 import Keyboard from './Keyboard.jsx'
+import LoadingGame from './LoadingGame.jsx'
+import MaskedLine from './MaskedLine.jsx'
 import SwitchArrows from './SwitchArrows.jsx'
 
-const MotionSpan = motion.span
 const MotionDiv = motion.div
 const SLIDE_DISTANCE = 120
 
@@ -16,47 +19,9 @@ const SLIDE_DISTANCE = 120
 const WAVE = 500
 const PAUSE_BEFORE_RESULT = 400
 
-/** Slides a line of text up from behind its own bottom edge. */
-function MaskedLine({ animated, delay, children }) {
-  return (
-    <span className="masked-line">
-      <MotionSpan
-        initial={animated ? { y: '100%' } : false}
-        animate={{ y: 0 }}
-        transition={{ duration: 0.65, delay, ease: [0.22, 1, 0.36, 1] }}
-      >
-        {children}
-      </MotionSpan>
-    </span>
-  )
-}
-
 /** Guesses are only ever added, so the copy with more of them is the newer one. */
 function newest(current, latest) {
   return current && current.guesses.length >= latest.guesses.length ? current : latest
-}
-
-/** Shown until the game loads. `error` is set if it can't be, and `onRetry` if trying again may help. */
-function LoadingGame({ error, onRetry }) {
-  return (
-    <main className="panel game">
-      <p className={error ? 'message' : 'message loading'} role="status">
-        {error || 'Loading your game…'}
-      </p>
-      {error && (
-        <div className="load-actions">
-          {onRetry && (
-            <button type="button" className="button button-primary" onClick={onRetry}>
-              Try again
-            </button>
-          )}
-          <a className={onRetry ? 'button' : 'button button-primary'} href="#/">
-            Home
-          </a>
-        </div>
-      )}
-    </main>
-  )
 }
 
 /** `opened` is set for a new game or one reached with the arrows, so it is already loaded. */
@@ -102,7 +67,7 @@ function GameScreen({ gameId, opened, typed, onType, onSwitch }) {
     listGames()
       .then((games) => {
         if (ignore) return
-        setActiveGames(games.filter(({ status }) => status === 'in_progress'))
+        setActiveGames(games.filter(isInProgress))
         // A game reached with the arrows may have been played in another tab since.
         const latest = games.find(({ id }) => id === gameId)
         if (latest) setGame((current) => newest(current, latest))
@@ -113,7 +78,7 @@ function GameScreen({ gameId, opened, typed, onType, onSwitch }) {
     }
   }, [gameId, attempt])
 
-  const isOver = game !== null && game.status !== 'in_progress'
+  const isOver = game !== null && !isInProgress(game)
 
   // The keyboard's colors and the result wait for the row to finish.
   useEffect(() => {
@@ -143,7 +108,7 @@ function GameScreen({ gameId, opened, typed, onType, onSwitch }) {
 
   function showScored(updated) {
     setGame(updated)
-    setJustFinished(updated.status !== 'in_progress')
+    setJustFinished(!isInProgress(updated))
     if (!reducedMotion) setRevealing(updated.guesses.length)
     onType('')
   }
@@ -182,7 +147,7 @@ function GameScreen({ gameId, opened, typed, onType, onSwitch }) {
   }
 
   function handleKey(key) {
-    if (game?.status !== 'in_progress' || sending) return
+    if (!game || isOver || sending) return
     setMessage('')
     setRejected(false)
     if (key === 'Enter') submit()
@@ -224,7 +189,7 @@ function GameScreen({ gameId, opened, typed, onType, onSwitch }) {
       <MotionDiv
         initial={direction ? { x: direction * SLIDE_DISTANCE, opacity: 0 } : false}
         animate={{ x: 0, opacity: 1 }}
-        transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 0.3, ease: EASE_OUT }}
       >
         <Board game={game} typed={typed} previewCenter={previewCenter} rejected={rejected} />
       </MotionDiv>

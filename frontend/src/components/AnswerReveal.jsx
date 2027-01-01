@@ -119,7 +119,7 @@ function AnswerReveal({ game, animated }) {
       aria-hidden="true"
     >
       {letters.map(({ letter, color }, i) => (
-        <div key={i} className="answer-slot" style={{ '--column': i }}>
+        <div key={i} style={{ '--column': i }}>
           {color === 'gray' ? (
             <div className="answer-flip">
               <div className="tile gray" />

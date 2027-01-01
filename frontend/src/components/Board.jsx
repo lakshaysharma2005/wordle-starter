@@ -1,5 +1,6 @@
 import { useLayoutEffect } from 'react'
 import { useAnimate } from 'motion/react'
+import { EASE_OUT } from '../easing.js'
 
 // The size of the cells in the home screen's grid preview. Matches .grid-preview-cells.
 const PREVIEW_CELL = 16
@@ -31,7 +32,7 @@ function Board({ game, typed = '', previewCenter, rejected, justWon }) {
       animate(
         tile,
         { x: [x, 0], y: [y, 0], scale: [PREVIEW_CELL / tile.offsetWidth, 1] },
-        { duration: 0.65, delay: row * 0.05, ease: [0.22, 1, 0.36, 1] },
+        { duration: 0.65, delay: row * 0.05, ease: EASE_OUT },
       )
     })
   }, [previewCenter, letters, rows, scope, animate])

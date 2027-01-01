@@ -125,8 +125,9 @@ The tables and their columns are Approved.
 | `word` | Text | Required. Lowercase. |
 
 The primary key stops two submissions from saving the same turn. The database enforces
-required values and primary keys. The application enforces the allowed lengths, the status
-values and the link to `games`.
+required values, primary keys and the link to `games`. SQLite only checks that link when
+foreign keys are turned on, so every connection does that. The application enforces the
+allowed lengths and the status values.
 
 ## 1.7 API
 
@@ -142,6 +143,12 @@ The four actions are Approved, along with their paths, status codes and message 
 **Added after approval:** `DELETE /games/{id}` deletes a game and its guesses in one
 transaction and returns 204 with no body, or 404 for an unknown ID. A deleted game no longer
 counts as an earlier game, so its answer can be picked again.
+
+**Added after approval:** `POST /games` also accepts `first_guess` and `id`. With `first_guess`,
+the game and the guess are saved together, and a guess that isn't allowed saves nothing. The
+frontend always sends it, so a game is only saved once it has a guess. `id` is a UUID chosen by
+the caller, so that it can find the game if the reply is lost. An `id` that is already used
+returns 409.
 
 **The game object.** These four actions use the same shape:
 
@@ -172,7 +179,8 @@ removed. Checks run in this order, and the first failure is returned:
 | The word is new in this game | 422 | Already guessed |
 
 The message is returned as text in the `detail` field. If two submissions collide on the same
-turn, the second gets 409 with "Guess could not be saved, please try again".
+turn, the second gets 409 with "Guess could not be saved, please try again". If the game is deleted
+while a guess is being saved, the guess gets 404.
 
 Loading a game or submitting a guess with an unknown ID returns 404. IDs are treated as text,
 so a malformed ID is also not found.

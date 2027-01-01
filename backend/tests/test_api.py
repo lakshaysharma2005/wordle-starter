@@ -54,6 +54,41 @@ def test_second_game_of_the_same_length_gets_a_different_answer(client, session,
     assert set(session.exec(select(Game.answer))) == {"crane", "glass"}
 
 
+NEW_ID = "3f0c8f0e-5d0b-4a52-9a57-0f6f3f6f1c11"
+
+
+def create_with_guess(client, word, game_id=NEW_ID):
+    body = {"id": game_id, "word_length": 5, "first_guess": word}
+    return client.post("/games", json=body)
+
+
+@pytest.mark.parametrize(("word", "status"), [("slate", "in_progress"), ("crane", "won")])
+def test_game_is_created_with_its_first_guess(client, monkeypatch, word, status):
+    monkeypatch.setitem(game_words.ANSWERS, 5, ["crane"])
+
+    response = create_with_guess(client, word)
+
+    assert response.status_code == 201
+    assert response.json()["id"] == NEW_ID
+    assert response.json()["status"] == status
+    assert [g["word"] for g in response.json()["guesses"]] == [word]
+    assert load(client, NEW_ID) == response.json()
+
+
+@pytest.mark.parametrize("word", ["abcde", "slates", ""])
+def test_invalid_first_guess_saves_no_game(client, word):
+    assert create_with_guess(client, word).status_code == 422
+    assert client.get("/games").json() == []
+
+
+def test_creating_a_game_twice_keeps_the_first(client):
+    create_with_guess(client, "slate")
+
+    assert create_with_guess(client, "moist").status_code == 409
+    assert client.post("/games", json={"id": NEW_ID, "word_length": 5}).status_code == 409
+    assert [g["word"] for g in load(client, NEW_ID)["guesses"]] == ["slate"]
+
+
 # Guessing
 
 
@@ -127,6 +162,29 @@ def test_collision_returns_409_and_does_not_use_a_turn(client, make_game, monkey
     assert response.status_code == 409
     assert response.json()["detail"] == "Guess could not be saved, please try again"
     assert load(client, game_id)["guesses"] == []
+
+
+@pytest.mark.parametrize("word", ["slate", "crane"])
+@pytest.mark.parametrize("deleted", ["before", "after"])
+def test_game_deleted_while_a_guess_is_saved_returns_404(
+    client, session, make_game, monkeypatch, word, deleted
+):
+    game_id = make_game("crane")
+    save_guess = database.save_guess
+
+    def save_around_delete(*args):
+        if deleted == "before":
+            client.delete(f"/games/{game_id}")
+        save_guess(*args)
+        if deleted == "after":
+            client.delete(f"/games/{game_id}")
+
+    monkeypatch.setattr(database, "save_guess", save_around_delete)
+    response = guess(client, game_id, word)
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Game not found"
+    assert session.exec(select(Guess)).all() == []
 
 
 # Hiding the answer

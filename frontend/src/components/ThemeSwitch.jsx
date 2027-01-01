@@ -1,16 +1,20 @@
 import { useState } from 'react'
 
-const STORAGE_KEY = 'theme'
-
 /** Switches between dark and light, and remembers the choice. index.html applies it on load. */
 function ThemeSwitch() {
-  const [isLight, setIsLight] = useState(() => localStorage.getItem(STORAGE_KEY) === 'light')
+  const [isLight, setIsLight] = useState(
+    () => document.documentElement.dataset.theme === 'light',
+  )
 
   function toggle() {
     const theme = isLight ? 'dark' : 'light'
-    localStorage.setItem(STORAGE_KEY, theme)
     document.documentElement.dataset.theme = theme
     setIsLight(!isLight)
+    try {
+      localStorage.setItem('theme', theme)
+    } catch {
+      // The browser blocks storage, so the choice lasts until the page is reloaded.
+    }
   }
 
   return (

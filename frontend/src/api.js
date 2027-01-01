@@ -40,3 +40,6 @@ export const submitGuess = (id, word) =>
   post(`/games/${encodeURIComponent(id)}/guesses`, { word })
 export const deleteGame = (id) =>
   request(`/games/${encodeURIComponent(id)}`, { method: 'DELETE' })
+/** Fails with a 409 if the game has guesses. */
+export const deleteEmptyGame = (id) =>
+  request(`/games/${encodeURIComponent(id)}?only_if_empty=true`, { method: 'DELETE' })

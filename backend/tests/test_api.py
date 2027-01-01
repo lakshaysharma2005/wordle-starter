@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import event
 from sqlmodel import Session, select
 
 import database
@@ -238,3 +239,47 @@ def test_deleting_twice_returns_404(client, make_game):
     game_id = make_game("crane")
     client.delete(f"/games/{game_id}")
     assert client.delete(f"/games/{game_id}").status_code == 404
+
+
+# Deleting only empty games
+
+
+def delete_if_empty(client, game_id):
+    return client.delete(f"/games/{game_id}", params={"only_if_empty": True})
+
+
+def test_only_if_empty_deletes_an_empty_game(client, make_game):
+    game_id = make_game("crane")
+    assert delete_if_empty(client, game_id).status_code == 204
+    assert client.get(f"/games/{game_id}").status_code == 404
+
+
+def test_only_if_empty_keeps_a_game_with_guesses(client, make_game):
+    game_id = make_game("crane")
+    guess(client, game_id, "slate")
+
+    response = delete_if_empty(client, game_id)
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Game has guesses"
+    assert [g["word"] for g in load(client, game_id)["guesses"]] == ["slate"]
+
+
+def test_only_if_empty_keeps_a_game_guessed_in_during_the_request(client, engine, make_game):
+    game_id = make_game("crane")
+    guessed = []
+
+    def guess_first(conn, cursor, statement, *args):
+        if statement.startswith("DELETE") and not guessed:
+            guessed.append(guess(client, game_id, "slate"))
+
+    event.listen(engine, "before_cursor_execute", guess_first)
+    response = delete_if_empty(client, game_id)
+
+    assert guessed[0].status_code == 200
+    assert response.status_code == 409
+    assert [g["word"] for g in load(client, game_id)["guesses"]] == ["slate"]
+
+
+def test_only_if_empty_returns_404_for_an_unknown_game(client):
+    assert delete_if_empty(client, "abc").status_code == 404

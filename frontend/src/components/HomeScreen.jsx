@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { createGame, deleteGame, listGames } from '../api.js'
+import { useEffect, useRef, useState } from 'react'
+import { createGame, deleteEmptyGame, deleteGame, listGames } from '../api.js'
 import ColorGuide from './ColorGuide.jsx'
 import GameTile from './GameTile.jsx'
 import NewGameButton from './NewGameButton.jsx'
@@ -8,26 +8,42 @@ import ThemeSwitch from './ThemeSwitch.jsx'
 const WORD_LENGTHS = [5, 6, 7, 8, 'random']
 const COMPLETED_PER_PAGE = 12
 
-/** Deletes the game with this ID if it has no guesses. Returns the games left and any error. */
-async function deleteIfEmpty(games, id) {
-  const game = games.find((other) => other.id === id)
-  if (game?.guesses.length !== 0) return { games }
+/** Deletes a game. One that is already gone, such as from another tab, counts as deleted. */
+async function deleteIfThere(id, sendDelete = deleteGame) {
   try {
-    await deleteGame(id)
-    return { games: games.filter((other) => other !== game) }
+    await sendDelete(id)
   } catch (err) {
-    return { games, error: `Couldn't delete the empty game: ${err.message}` }
+    if (err.status !== 404) throw err
   }
 }
 
-/** `deleteIfEmptyId` is the game just left. It is deleted if it has no guesses. */
-function HomeScreen({ deleteIfEmptyId, onShow, onGameCreated }) {
+/** Deletes the games with no guesses or typed letters. Returns the games left and any error. */
+async function deleteEmpty(games, drafts) {
+  const empty = games.filter(({ id, guesses }) => guesses.length === 0 && !drafts[id])
+  const results = await Promise.allSettled(empty.map(({ id }) => deleteIfThere(id, deleteEmptyGame)))
+  const deleted = empty.filter((_, i) => results[i].status === 'fulfilled')
+  // A conflict means the game was started in another tab since the list loaded, so it is kept.
+  const failed = results.find(
+    ({ status, reason }) => status === 'rejected' && reason.status !== 409,
+  )
+  return {
+    games: games.filter((game) => !deleted.includes(game)),
+    error: failed && `Couldn't delete an empty game: ${failed.reason.message}`,
+  }
+}
+
+/** `drafts` holds the letters typed but not submitted, by game ID. Those games are kept. */
+function HomeScreen({ drafts, onShow, onGameCreated }) {
   const [games, setGames] = useState(null)
   const [error, setError] = useState('')
   // The word length of the game being created, or null.
   const [creating, setCreating] = useState(null)
   // Counts the times the player pressed Try again.
   const [attempt, setAttempt] = useState(0)
+  // Set while a game is being created, so that the clean-up can't delete it.
+  const creatingRef = useRef(false)
+  // False once the player has left this screen.
+  const shownRef = useRef(true)
   const [completedShown, setCompletedShown] = useState(COMPLETED_PER_PAGE)
 
   useEffect(() => {
@@ -36,7 +52,7 @@ function HomeScreen({ deleteIfEmptyId, onShow, onGameCreated }) {
       try {
         const loaded = await listGames()
         if (ignore) return
-        const result = await deleteIfEmpty(loaded, deleteIfEmptyId)
+        const result = creatingRef.current ? { games: loaded } : await deleteEmpty(loaded, drafts)
         if (ignore) return
         setGames(result.games)
         if (result.error) setError(result.error)
@@ -48,7 +64,14 @@ function HomeScreen({ deleteIfEmptyId, onShow, onGameCreated }) {
     return () => {
       ignore = true
     }
-  }, [deleteIfEmptyId, attempt])
+  }, [drafts, attempt])
+
+  useEffect(() => {
+    shownRef.current = true
+    return () => {
+      shownRef.current = false
+    }
+  }, [])
 
   useEffect(() => onShow(), [onShow])
 
@@ -58,11 +81,15 @@ function HomeScreen({ deleteIfEmptyId, onShow, onGameCreated }) {
   }
 
   async function startGame(wordLength, previewCenter) {
+    creatingRef.current = true
     setCreating(wordLength)
     setError('')
     try {
-      onGameCreated(await createGame(wordLength), previewCenter)
+      const game = await createGame(wordLength)
+      // The player may have opened another game while waiting. The next clean-up deletes this one.
+      if (shownRef.current) onGameCreated(game, previewCenter)
     } catch (err) {
+      creatingRef.current = false
       setError(err.message)
       setCreating(null)
     }
@@ -71,7 +98,7 @@ function HomeScreen({ deleteIfEmptyId, onShow, onGameCreated }) {
   async function removeGame(id) {
     setError('')
     try {
-      await deleteGame(id)
+      await deleteIfThere(id)
       setGames((current) => current.filter((game) => game.id !== id))
     } catch (err) {
       setError(`Couldn't delete the game: ${err.message}`)

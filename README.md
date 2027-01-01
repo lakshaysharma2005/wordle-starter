@@ -84,6 +84,12 @@ npm run dev
 
 The frontend will be available at `http://localhost:5173`.
 
+To run the tests:
+
+```bash
+npm test
+```
+
 **Key files to modify:**
 - `frontend/src/App.jsx` - Main application component, start building your UI here
 - `frontend/src/App.css` - Application styles
@@ -119,7 +125,7 @@ API documentation is automatically available at `http://localhost:8000/docs`.
 | `GET /games` | List all games, in-progress games first |
 | `GET /games/{id}` | Load a game |
 | `POST /games/{id}/guesses` | Submit a guess, sent as `word` |
-| `DELETE /games/{id}` | Delete a game and its guesses |
+| `DELETE /games/{id}` | Delete a game and its guesses. With `?only_if_empty=true`, a game that has guesses is kept |
 
 Games are saved in `backend/wordle.db`. The answer is only returned once a game is over.
 

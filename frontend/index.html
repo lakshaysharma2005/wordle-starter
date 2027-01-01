@@ -13,7 +13,11 @@
     <title>Wordle</title>
     <script>
       // Runs before the page is drawn, so light mode never flashes dark first.
-      if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light'
+      try {
+        if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light'
+      } catch {
+        // The browser blocks storage. Dark is the default.
+      }
     </script>
   </head>
   <body>

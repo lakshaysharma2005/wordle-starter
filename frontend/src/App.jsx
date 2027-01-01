@@ -23,10 +23,6 @@ function App() {
   // Letters typed but not submitted, by game ID.
   const [drafts, setDrafts] = useState({})
 
-  // The last game shown. The home screen deletes it if it was left without being started.
-  const [lastGameId, setLastGameId] = useState(gameId)
-  if (gameId && gameId !== lastGameId) setLastGameId(gameId)
-
   function openNewGame(game, previewCenter) {
     setOpened({ game, previewCenter })
     window.location.assign(`#/games/${game.id}`)
@@ -51,8 +47,7 @@ function App() {
         />
       ) : (
         <HomeScreen
-          // Typed letters count as a start, so that game is kept.
-          deleteIfEmptyId={drafts[lastGameId] ? undefined : lastGameId}
+          drafts={drafts}
           onShow={clearOpened}
           onGameCreated={openNewGame}
         />

@@ -31,6 +31,11 @@ function MaskedLine({ animated, delay, children }) {
   )
 }
 
+/** Guesses are only ever added, so the copy with more of them is the newer one. */
+function newest(current, latest) {
+  return current && current.guesses.length >= latest.guesses.length ? current : latest
+}
+
 /** Shown until the game loads. `error` is set if it can't be, and `onRetry` if trying again may help. */
 function LoadingGame({ error, onRetry }) {
   return (
@@ -81,7 +86,7 @@ function GameScreen({ gameId, opened, typed, onType, onSwitch }) {
     if (alreadyLoaded) return
     let ignore = false
     getGame(gameId)
-      .then((loaded) => !ignore && setGame(loaded))
+      .then((loaded) => !ignore && setGame((current) => newest(current, loaded)))
       .catch((err) => {
         if (ignore) return
         setMessage(err.message)
@@ -96,13 +101,17 @@ function GameScreen({ gameId, opened, typed, onType, onSwitch }) {
     let ignore = false
     listGames()
       .then((games) => {
-        if (!ignore) setActiveGames(games.filter(({ status }) => status === 'in_progress'))
+        if (ignore) return
+        setActiveGames(games.filter(({ status }) => status === 'in_progress'))
+        // A game reached with the arrows may have been played in another tab since.
+        const latest = games.find(({ id }) => id === gameId)
+        if (latest) setGame((current) => newest(current, latest))
       })
       .catch((err) => !ignore && setMessage(err.message))
     return () => {
       ignore = true
     }
-  }, [attempt])
+  }, [gameId, attempt])
 
   const isOver = game !== null && game.status !== 'in_progress'
 
@@ -132,19 +141,41 @@ function GameScreen({ gameId, opened, typed, onType, onSwitch }) {
     setAttempt(attempt + 1)
   }
 
+  function showScored(updated) {
+    setGame(updated)
+    setJustFinished(updated.status !== 'in_progress')
+    if (!reducedMotion) setRevealing(updated.guesses.length)
+    onType('')
+  }
+
+  /** After a failed guess: the reply may have been lost, or the game changed in another tab. */
+  async function reload() {
+    const hasTyped = ({ guesses }) => guesses.some(({ word }) => word === typed)
+    try {
+      const latest = await getGame(gameId)
+      if (hasTyped(latest) && !hasTyped(game)) {
+        setMessage('')
+        setRejected(false)
+        showScored(latest)
+      } else {
+        setGame((current) => newest(current, latest))
+      }
+    } catch (err) {
+      if (err.status !== 404) return
+      setGame(null)
+      setNotFound(true)
+      setMessage(err.message)
+    }
+  }
+
   async function submit() {
     setSending(true)
     try {
-      const updated = await submitGuess(gameId, typed)
-      setGame(updated)
-      setJustFinished(updated.status !== 'in_progress')
-      if (!reducedMotion) setRevealing(updated.guesses.length)
-      onType('')
+      showScored(await submitGuess(gameId, typed))
     } catch (err) {
       setMessage(err.message)
       setRejected(err.status === 422)
-      // A conflict means the game changed elsewhere, such as in another tab.
-      if (err.status === 409) await getGame(gameId).then(setGame, () => {})
+      await reload()
     } finally {
       setSending(false)
     }

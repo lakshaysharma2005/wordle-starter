@@ -71,9 +71,14 @@ def get_game(game_id: str, session: SessionDep) -> GameResponse:
 
 
 @app.delete("/games/{game_id}", status_code=204)
-def delete_game(game_id: str, session: SessionDep) -> None:
-    game = find_game(game_id, session)
-    database.delete_game(session, game.id)
+def delete_game(game_id: str, session: SessionDep, only_if_empty: bool = False) -> None:
+    """Delete a game. With `only_if_empty`, a game that has guesses is kept."""
+    find_game(game_id, session)
+    if not only_if_empty:
+        database.delete_game(session, game_id)
+    elif not database.delete_game_if_empty(session, game_id):
+        find_game(game_id, session)  # Another request may have just deleted it.
+        raise HTTPException(409, "Game has guesses")
 
 
 @app.post("/games/{game_id}/guesses")

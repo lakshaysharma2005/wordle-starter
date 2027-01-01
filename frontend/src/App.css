@@ -327,9 +327,31 @@
   line-height: 26px;
 }
 
+/* The answer in small letter tiles: green for a win, gray for a loss. */
 .game-tile-answer {
-  letter-spacing: 0.06em;
+  display: flex;
+  gap: 3px;
+}
+
+.game-tile-answer span {
+  display: flex;
+  flex: 0 1 26px;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 26px;
+  border-radius: 5px;
+  background: var(--gray);
+  color: var(--gray-text);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
   text-transform: uppercase;
+}
+
+.game-tile-answer.won span {
+  background: var(--green);
+  color: var(--on-color);
 }
 
 .game-tile-detail {

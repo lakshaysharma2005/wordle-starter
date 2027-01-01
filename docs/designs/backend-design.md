@@ -164,7 +164,7 @@ returns 409.
 
 **List order (Approved).** In-progress games come first, and each group is sorted newest
 first by `created_at`. The list returns every game. The planned frontend shows 12 completed
-games at a time and labels won and lost games "Completed". The API returns `won` or `lost`
+games at a time, each labeled "Won" or "Lost". The API returns `won` or `lost`
 because the README requires the player to see which happened.
 
 **Guess validation.** The guess is converted to lowercase and surrounding spaces are

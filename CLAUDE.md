@@ -24,7 +24,7 @@ npm run dev
 npm run lint
 npm run build
 npm test
-npx vitest run -t "a failed clean-up says why"   # one test, by name
+npx vitest run -t "repeating a word on the board says so"   # one test, by name
 ```
 
 The dev server must be on port 5173, the only origin the backend's CORS setup allows. The API address is hardcoded in `frontend/src/api.js`.
@@ -46,7 +46,7 @@ The dev server must be on port 5173, the only origin the backend's CORS setup al
 
 There is no router or state library. `App.jsx` picks the screen from the address hash: `#/games/{id}` for a saved game, `#/new/{length}/{id}` for an unsaved one, anything else for home.
 
-**A new game exists only in the browser until its first guess.** `makeNewGame` in `newGame.js` creates it with `unsaved: true` and an ID chosen in the browser. The first guess calls `createGame`, the server picks the answer, and `GameScreen` changes the address to the saved form. Opening the home screen deletes any saved game with no guesses and no typed letters. This is intended.
+**A new game exists only in the browser until its first guess.** `makeNewGame` in `newGame.js` creates it with `unsaved: true` and an ID chosen in the browser. The first guess calls `createGame`, the server picks the answer, and `GameScreen` changes the address to the saved form.
 
 **`useGame.js` owns the game's data and handles lost replies and other tabs.** After a failed guess it reloads the game to see whether the guess was saved anyway. Guesses are only ever added, so the copy with more guesses is the newer one.
 

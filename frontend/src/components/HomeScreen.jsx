@@ -9,7 +9,7 @@ import ThemeSwitch from './ThemeSwitch.jsx'
 
 const COMPLETED_PER_PAGE = 12
 
-/** `drafts` holds the letters typed but not submitted, by game ID. Those games are kept. */
+/** `drafts` changes when a guess that was still being sent is saved, which reloads the games. */
 function HomeScreen({ drafts, onShow, onStart }) {
   const [games, setGames] = useState(null)
   const [error, setError] = useState('')
@@ -19,19 +19,9 @@ function HomeScreen({ drafts, onShow, onStart }) {
 
   useEffect(() => {
     let ignore = false
-    async function loadGames() {
-      try {
-        const loaded = await listGames()
-        if (ignore) return
-        // Games with no guesses or typed letters are deleted.
-        const isEmpty = ({ id, guesses }) => guesses.length === 0 && !drafts[id]
-        setGames(loaded.filter((game) => !isEmpty(game)))
-        await Promise.all(loaded.filter(isEmpty).map(({ id }) => deleteGame(id)))
-      } catch (err) {
-        if (!ignore) setError(err.message)
-      }
-    }
-    loadGames()
+    listGames()
+      .then((loaded) => !ignore && setGames(loaded))
+      .catch((err) => !ignore && setError(err.message))
     return () => {
       ignore = true
     }

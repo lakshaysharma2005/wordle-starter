@@ -207,32 +207,6 @@ test('switching with the arrows shows guesses made in another tab', async () => 
 
 // Home screen
 
-test('home deletes every empty game, but not started or typed ones', async () => {
-  games = [makeGame('typed'), makeGame('empty'), makeGame('started', ['slate'])]
-  openApp('#/games/typed')
-  await findUsed(0)
-  await userEvent.keyboard('sl')
-
-  await goTo('#/')
-
-  await waitFor(() => expect(deletedIds).toEqual(['empty']))
-  await findUsed(0)
-  await findUsed(1)
-})
-
-test('a failed clean-up says why', async () => {
-  games = [makeGame('a'), makeGame('b')]
-  intercept = async ({ path, method, send }) => {
-    if (method === 'DELETE' && path === '/games/a') throw new TypeError('Failed to fetch')
-    return send()
-  }
-
-  openApp('#/')
-
-  await screen.findByText(/reach the server/)
-  expect(deletedIds).toEqual(['b'])
-})
-
 test('a started game can still be deleted from its tile', async () => {
   games = [makeGame('a', ['slate'])]
   openApp('#/')
@@ -244,7 +218,7 @@ test('a started game can still be deleted from its tile', async () => {
   await waitFor(() => expect(deletedIds).toEqual(['a']))
 })
 
-test('a game whose first guess is still being sent is kept', async () => {
+test('home shows a guess that was still being sent when it opened', async () => {
   games = [makeGame('a')]
   openApp('#/games/a')
   await findUsed(0)
@@ -256,7 +230,6 @@ test('a game whose first guess is still being sent is kept', async () => {
   await release()
 
   await findUsed(1)
-  expect(deletedIds).toEqual([])
 })
 
 test('deleting a tile whose game is already gone removes it', async () => {

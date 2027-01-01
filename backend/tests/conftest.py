@@ -2,7 +2,8 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
-from database import Game, create_tables, get_session, make_engine
+import database
+from database import Game, create_tables, make_engine
 from main import app
 
 
@@ -22,20 +23,10 @@ def session(engine):
 
 
 @pytest.fixture
-def client(engine):
-    """A test client that uses the temporary database.
-
-    It isn't used as a context manager, because that would run the app's lifespan
-    and open the real database.
-    """
-
-    def get_test_session():
-        with Session(engine) as session:
-            yield session
-
-    app.dependency_overrides[get_session] = get_test_session
-    yield TestClient(app)
-    app.dependency_overrides.clear()
+def client(engine, monkeypatch):
+    """A test client that uses the temporary database."""
+    monkeypatch.setattr(database, "engine", engine)
+    return TestClient(app)
 
 
 @pytest.fixture

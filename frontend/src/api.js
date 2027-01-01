@@ -33,15 +33,6 @@ function post(path, body) {
   })
 }
 
-/** Deletes a game. One that is already gone, such as from another tab, counts as deleted. */
-async function remove(path) {
-  try {
-    await request(path, { method: 'DELETE' })
-  } catch (err) {
-    if (err.status !== 404) throw err
-  }
-}
-
 const gamePath = (id) => `/games/${encodeURIComponent(id)}`
 
 export const listGames = () => request('/games')
@@ -50,4 +41,12 @@ export const getGame = (id) => request(gamePath(id))
 export const createGame = (id, wordLength, firstGuess) =>
   post('/games', { id, word_length: wordLength, first_guess: firstGuess })
 export const submitGuess = (id, word) => post(`${gamePath(id)}/guesses`, { word })
-export const deleteGame = (id) => remove(gamePath(id))
+
+/** Deletes a game. One that is already gone, such as from another tab, counts as deleted. */
+export async function deleteGame(id) {
+  try {
+    await request(gamePath(id), { method: 'DELETE' })
+  } catch (err) {
+    if (err.status !== 404) throw err
+  }
+}

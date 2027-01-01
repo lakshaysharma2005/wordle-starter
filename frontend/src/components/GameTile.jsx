@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { isInProgress } from '../isInProgress.js'
+import { getGameHash } from '../newGame.js'
 
 function GameTile({ game, onDelete }) {
   const [confirming, setConfirming] = useState(false)
@@ -23,7 +24,7 @@ function GameTile({ game, onDelete }) {
 
   return (
     <div className="game-tile" onMouseLeave={() => setConfirming(false)}>
-      <a className="game-tile-link" href={`#/games/${game.id}`}>
+      <a className="game-tile-link" href={getGameHash(game)}>
         {inProgress ? (
           <>
             <span className="game-tile-title">{game.word_length} letters</span>

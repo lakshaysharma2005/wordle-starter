@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { deleteGame, listGames } from '../api.js'
 import { isInProgress } from '../isInProgress.js'
+import { WORD_LENGTHS } from '../newGame.js'
 import ColorGuide from './ColorGuide.jsx'
 import GameSection from './GameSection.jsx'
 import NewGameButton from './NewGameButton.jsx'
 import ThemeSwitch from './ThemeSwitch.jsx'
 
-const WORD_LENGTHS = [5, 6, 7, 8, 'random']
 const COMPLETED_PER_PAGE = 12
 
 /** `drafts` holds the letters typed but not submitted, by game ID. Those games are kept. */
@@ -66,7 +66,7 @@ function HomeScreen({ drafts, onShow, onStart }) {
         <h1 className="home-title">pick a word length</h1>
         <p className="home-subtitle">You get one more guess than the word has letters.</p>
         <div className="new-game">
-          {WORD_LENGTHS.map((length) => (
+          {[...WORD_LENGTHS, 'random'].map((length) => (
             <NewGameButton key={length} wordLength={length} onStart={onStart} />
           ))}
         </div>

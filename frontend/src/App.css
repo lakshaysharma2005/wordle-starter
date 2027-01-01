@@ -164,11 +164,15 @@
   line-height: 28px;
 }
 
-.new-game {
+.new-game,
+.load-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
+}
+
+.new-game {
   margin-top: 28px;
 }
 
@@ -203,15 +207,14 @@
   }
 }
 
-/* Matches PREVIEW_CELL and PREVIEW_GAP in Board.jsx. */
 .grid-preview-cells {
   display: grid;
-  grid-template-columns: repeat(var(--letters), 16px);
-  gap: 3px;
+  grid-template-columns: repeat(var(--letters), var(--cell));
+  gap: var(--gap);
 }
 
 .grid-preview-cells span {
-  height: 16px;
+  height: var(--cell);
   border: 1px solid var(--preview-border);
   border-radius: 4px;
   background: var(--tile-empty);
@@ -503,10 +506,6 @@
 }
 
 .load-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
   margin-top: 20px;
 }
 
@@ -621,11 +620,11 @@
 }
 
 /* Shrunk to the preview's size, a tile's own border would be too thin and dark to see.
-   The timing matches the grow animation in Board.jsx. */
+   The timing comes from the grow animation in Board.jsx. */
 @media (prefers-reduced-motion: no-preference) {
   .from-preview .tile {
-    animation: preview-border 0.65s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-    animation-delay: calc(var(--row) * 0.05s);
+    animation: preview-border var(--grow) var(--ease-out) backwards;
+    animation-delay: calc(var(--row) * var(--row-delay));
   }
 }
 

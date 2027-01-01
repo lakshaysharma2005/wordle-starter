@@ -7,11 +7,12 @@ from uuid import UUID
 from pydantic import BaseModel
 
 from database import IN_PROGRESS, Game
+from game_words import WordLength
 from scoring import Color, score_guess
 
 
 class CreateGameRequest(BaseModel):
-    word_length: Literal[5, 6, 7, 8]
+    word_length: WordLength
     # Lets the caller find the game if the reply is lost. Chosen by the server if left out.
     id: UUID | None = None
     # With a first guess, the game is only saved if the guess is allowed.

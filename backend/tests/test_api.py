@@ -1,13 +1,11 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from fastapi.testclient import TestClient
-from sqlmodel import Session, select
+from sqlmodel import select
 
 import database
 import game_words
-from database import Game, Guess, GuessCollisionError, get_session, make_engine
-from main import app
+from database import Game, Guess, GuessCollisionError, make_engine
 
 WRONG_GUESSES = ["slate", "moist", "pound", "light", "brick", "jumpy"]
 
@@ -248,17 +246,12 @@ def test_list_puts_in_progress_first_then_newest(client, make_game):
     assert ids == [new_open, old_open, new_done, old_done]
 
 
-def test_saved_game_loads_through_a_new_connection(client, make_game, tmp_path):
+def test_saved_game_loads_through_a_new_connection(client, make_game, tmp_path, monkeypatch):
     game_id = make_game("crane")
     guess(client, game_id, "slate")
     new_engine = make_engine(tmp_path / "test.db")
-
-    def get_new_session():
-        with Session(new_engine) as session:
-            yield session
-
-    app.dependency_overrides[get_session] = get_new_session
-    game = load(TestClient(app), game_id)
+    monkeypatch.setattr(database, "engine", new_engine)
+    game = load(client, game_id)
     new_engine.dispose()
 
     assert [g["word"] for g in game["guesses"]] == ["slate"]
